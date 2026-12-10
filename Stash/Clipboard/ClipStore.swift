@@ -12,6 +12,10 @@ final class ClipStore {
     /// All clips, newest first. Pinned and unpinned are interleaved; use `pinned` / `recent`.
     private(set) var clips: [Clip] = []
 
+    /// The clip that is on the system clipboard right now, if Stash has it (decision 032).
+    /// Shown above everything else. `nil` when the clipboard holds something Stash didn't store.
+    private(set) var currentID: Clip.ID?
+
     @ObservationIgnored private let file: ClipFile?
     @ObservationIgnored private let saveDelay: Duration
     @ObservationIgnored private let now: () -> Date
@@ -25,6 +29,12 @@ final class ClipStore {
         self.file = file
         self.saveDelay = saveDelay
         self.now = now
+    }
+
+    var current: Clip? { currentID.flatMap { id in clips.first { $0.id == id } } }
+
+    func setCurrent(_ id: Clip.ID?) {
+        if currentID != id { currentID = id }
     }
 
     var pinned: [Clip] { clips.filter(\.pinned) }
@@ -63,14 +73,36 @@ final class ClipStore {
         return true
     }
 
+    /// Replaces a clip's text after editing. Editing works on plain text, so any RTF is dropped.
+    /// Another clip with the same text is merged into this one (keeping a pin), so history stays
+    /// free of duplicates. Returns `false` when nothing changed.
+    @discardableResult
+    func updateText(_ id: Clip.ID, to plain: String) -> Bool {
+        guard let index = clips.firstIndex(where: { $0.id == id }),
+              clips[index].plain != plain || clips[index].rtf != nil
+        else { return false }
+        var clip = clips.remove(at: index)
+        let duplicates = clips.filter { $0.plain == plain }
+        clips.removeAll { $0.plain == plain }
+        clip.plain = plain
+        clip.rtf = nil
+        clip.createdAt = now()
+        clip.pinned = clip.pinned || duplicates.contains(where: \.pinned)
+        clips.insert(clip, at: 0)
+        scheduleSave()
+        return true
+    }
+
     /// "Clear history": removes every unpinned clip. Pins are deliberate and are kept (decision 030).
     func clearHistory() {
         clips.removeAll { !$0.pinned }
+        if current == nil { currentID = nil }
         scheduleSave()
     }
 
     func delete(_ id: Clip.ID) {
         clips.removeAll { $0.id == id }
+        if currentID == id { currentID = nil }
         scheduleSave()
     }
 
@@ -85,7 +117,8 @@ final class ClipStore {
     /// so unpinning never makes an item disappear on the spot.
     private func trimUnpinned() {
         var unpinnedCount = clips.count { !$0.pinned }
-        while unpinnedCount > Self.maxUnpinned, let last = clips.lastIndex(where: { !$0.pinned }) {
+        while unpinnedCount > Self.maxUnpinned,
+              let last = clips.lastIndex(where: { !$0.pinned && $0.id != currentID }) {
             clips.remove(at: last)
             unpinnedCount -= 1
         }

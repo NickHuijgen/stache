@@ -36,3 +36,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 029 | [Settings window owned by AppKit; settings in UserDefaults with clamped accessors](029-settings-window-and-storage.md) | Architecture | Accepted 2026-12-10 (M4) |
 | 030 | [What each setting does](030-settings-behaviour.md) | Feature | Accepted 2026-12-10 (M4) |
 | 031 | [Settings window layout: toolbar tabs, hand-built grouped sections](031-settings-window-layout.md) | Feature | Accepted 2026-12-10 (M4) |
+| 032 | [Current clip on top, click to edit, live updates](032-current-clip-and-editing.md) | Feature | Accepted 2026-12-10 |

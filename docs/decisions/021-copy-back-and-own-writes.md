@@ -1,6 +1,7 @@
 # 021: Copy-back and skipping Stash's own writes
 
-- **Status:** Accepted 2026-12-10 (M2)
+- **Status:** Click behaviour changed by 032 (click now edits; Return / ⌘1–9 still copy and close).
+- **Original status:** Accepted 2026-12-10 (M2)
 - **Area:** Feature
 
 ## Context

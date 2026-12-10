@@ -56,7 +56,8 @@ struct SettingsTests {
             pasteboard: pasteboard,
             frontmostBundleID: { "com.apple.TextEdit" },
             excludedBundleIDs: { [] },
-            isPaused: { paused }
+            isPaused: { paused },
+            defaults: .isolatedForTests()
         )
 
         pasteboard.copy("secret while paused")

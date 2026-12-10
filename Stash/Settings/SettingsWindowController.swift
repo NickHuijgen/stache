@@ -20,8 +20,17 @@ final class SettingsWindowController {
         let window = self.window ?? makeWindow()
         self.window = window
         LaunchAtLogin.shared.refresh()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        // Called from the status item menu: wait until the menu has closed, otherwise activation
+        // can be refused and the window ends up behind other apps (lesson 016).
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                // Raise the window even if activation is declined (cooperative activation, macOS 14+),
+                // then ask to become the active app so it also gets keyboard focus.
+                window.orderFrontRegardless()
+                window.makeKey()
+                NSApp.activate()
+            }
+        }
     }
 
     #if DEBUG

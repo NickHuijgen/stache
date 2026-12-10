@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Left pane of the drawer: search, privacy card, pinned + recent clips (SPEC §5.4).
+/// Left pane of the drawer: search, privacy card, the current clip (editable), pinned + recent clips
+/// (SPEC §5.4, decision 032).
 struct ClipListView: View {
     @Environment(ClipStore.self) private var store
     @Environment(ClipboardMonitor.self) private var monitor
+    @Environment(ClipEditSession.self) private var editSession
     @Environment(\.closeDrawer) private var closeDrawer
 
     @AppStorage(AppSettings.Key.capturePaused) private var capturePaused = false
@@ -12,7 +14,10 @@ struct ClipListView: View {
     @FocusState private var searchFocused: Bool
 
     var body: some View {
-        let items = store.search(query)
+        let current = store.current
+        let others = store.search(query).filter { $0.id != current?.id }
+        // Keyboard order: current first, then pinned, then recent.
+        let items = (current.map { [$0] } ?? []) + others
 
         VStack(spacing: 0) {
             searchField(items: items)
@@ -46,11 +51,15 @@ struct ClipListView: View {
             if items.isEmpty {
                 emptyState
             } else {
-                list(items: items)
+                list(current: current, others: others)
             }
         }
         .onChange(of: items.map(\.id)) { _, ids in
             if let selection, !ids.contains(selection) { self.selection = nil }
+        }
+        // Something else was copied while editing: the editor follows the clipboard, so stop.
+        .onChange(of: store.currentID) { _, id in
+            if let editing = editSession.editingID, editing != id { editSession.end() }
         }
     }
 
@@ -91,21 +100,28 @@ struct ClipListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func list(items: [Clip]) -> some View {
-        let pinned = items.filter(\.pinned)
-        let recent = items.filter { !$0.pinned }
+    private func list(current: Clip?, others: [Clip]) -> some View {
+        let pinned = others.filter(\.pinned)
+        let recent = others.filter { !$0.pinned }
 
         return ScrollViewReader { proxy in
             ScrollView {
                 // Refresh relative times while visible; nothing renders while the drawer is hidden.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    LazyVStack(alignment: .leading, spacing: 2) {
+                    LazyVStack(alignment: .leading, spacing: 3) {
+                        if let current {
+                            sectionHeader("Current clipboard")
+                            currentCard(current, now: context.date)
+                                .id(current.id)
+                        }
                         if !pinned.isEmpty {
                             sectionHeader("Pinned")
                             rows(pinned, now: context.date)
-                            sectionHeader("Recent")
                         }
-                        rows(recent, now: context.date)
+                        if !recent.isEmpty {
+                            if current != nil || !pinned.isEmpty { sectionHeader("Recent") }
+                            rows(recent, now: context.date)
+                        }
                     }
                     .padding(.horizontal, 6)
                     .padding(.bottom, 8)
@@ -127,13 +143,51 @@ struct ClipListView: View {
             .padding(.bottom, 2)
     }
 
+    /// The clip on the clipboard right now: a highlighted row, or the editor while editing.
+    @ViewBuilder
+    private func currentCard(_ clip: Clip, now: Date) -> some View {
+        if editSession.editingID == clip.id {
+            VStack(alignment: .leading, spacing: 6) {
+                ClipEditor(
+                    initialText: clip.plain,
+                    monospaced: clip.looksLikeCode,
+                    onChange: { editSession.textChanged($0) }
+                )
+                .frame(height: 130)
+                HStack(spacing: 6) {
+                    Image(systemName: "pencil").foregroundStyle(.secondary)
+                    Text(clip.rtf == nil ? "Edits are copied as you type"
+                         : "Edits are copied as you type, without formatting")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Done") { editSession.end() }
+                        .controlSize(.small)
+                }
+                .font(.caption)
+            }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.10)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.6)))
+        } else {
+            ClipRow(
+                clip: clip,
+                isSelected: clip.id == selection,
+                now: now,
+                onSelect: { _ in editSession.begin(clip.id) },
+                onTogglePin: { store.togglePin(clip.id) },
+                onDelete: { store.delete(clip.id) }
+            )
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.45)))
+        }
+    }
+
     private func rows(_ clips: [Clip], now: Date) -> some View {
         ForEach(clips) { clip in
             ClipRow(
                 clip: clip,
                 isSelected: clip.id == selection,
                 now: now,
-                onCopy: { plainOnly in copy(clip, plainOnly: plainOnly) },
+                onSelect: { plainOnly in select(clip, plainOnly: plainOnly) },
                 onTogglePin: { store.togglePin(clip.id) },
                 onDelete: { store.delete(clip.id) }
             )
@@ -143,9 +197,20 @@ struct ClipListView: View {
 
     // MARK: - Actions
 
-    private func copy(_ clip: Clip, plainOnly: Bool) {
+    /// Click: put the clip on the clipboard, make it current and open it for editing.
+    /// The drawer stays open (decision 032).
+    private func select(_ clip: Clip, plainOnly: Bool) {
         ClipboardWriter.copy(clip, plainOnly: plainOnly)
-        monitor.ignoreCurrentChange()
+        monitor.didWrite(clipID: clip.id)
+        selection = nil
+        editSession.begin(clip.id)
+    }
+
+    /// Return / ⌘1–9: copy and close, for pasting straight away.
+    private func copy(_ clip: Clip, plainOnly: Bool) {
+        editSession.end()
+        ClipboardWriter.copy(clip, plainOnly: plainOnly)
+        monitor.didWrite(clipID: clip.id)
         closeDrawer()
     }
 

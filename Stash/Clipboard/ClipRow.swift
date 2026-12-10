@@ -1,25 +1,26 @@
 import AppKit
 import SwiftUI
 
-/// One clipboard history row: source app icon, first ~2 lines, relative age, hover actions.
+/// One clipboard history row: source app icon, first ~3 lines, relative age, hover actions.
 struct ClipRow: View {
     let clip: Clip
     let isSelected: Bool
     let now: Date
-    let onCopy: (_ plainOnly: Bool) -> Void
+    /// Click: make this clip current and open it for editing (decision 032).
+    let onSelect: (_ plainOnly: Bool) -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
 
     @State private var hovering = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: 10) {
             AppIcon(bundleID: clip.sourceAppBundleID)
                 .padding(.top, 1)
 
             Text(Self.preview(of: clip.plain))
-                .font(clip.looksLikeCode ? .system(.callout, design: .monospaced) : .callout)
-                .lineLimit(2)
+                .font(clip.looksLikeCode ? .system(.body, design: .monospaced) : .body)
+                .lineLimit(3)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -32,19 +33,20 @@ struct ClipRow: View {
                     .monospacedDigit()
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(minHeight: 44, alignment: .top)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: 8)
                 .fill(isSelected ? Color.accentColor.opacity(0.22)
                       : hovering ? Color.primary.opacity(0.06) : .clear)
         )
         .contentShape(Rectangle())
         .onTapGesture {
-            onCopy(NSEvent.modifierFlags.contains(.option))
+            onSelect(NSEvent.modifierFlags.contains(.option))
         }
         .onHover { hovering = $0 }
-        .help("Click to copy · ⌥-click to copy as plain text")
+        .help("Click to copy and edit · ⌥-click: plain text · Return: copy and close")
     }
 
     private var actions: some View {
@@ -93,7 +95,7 @@ private struct AppIcon: View {
                 Image(systemName: "doc.on.clipboard").foregroundStyle(.secondary)
             }
         }
-        .frame(width: 16, height: 16)
+        .frame(width: 18, height: 18)
     }
 }
 
@@ -110,7 +112,7 @@ private enum AppIconCache {
             return nil
         }
         let icon = NSWorkspace.shared.icon(forFile: url.path)
-        icon.size = NSSize(width: 16, height: 16)
+        icon.size = NSSize(width: 18, height: 18)
         cache[bundleID] = icon
         return icon
     }

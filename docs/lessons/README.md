@@ -19,3 +19,4 @@ Each lesson: what happened, why, what to do.
 | 013 | [An agent app can't rely on the SwiftUI Settings scene](013-agent-app-settings-window.md) | macOS API | 2026-12-10 |
 | 014 | [Measuring the §7 performance budgets](014-measuring-budgets.md) | Performance | 2026-12-10 |
 | 015 | [Settings window sizing, checking UI without Screen Recording, and keeping system state in sync](015-settings-window-layout.md) | SwiftUI / AppKit | 2026-12-10 |
+| 016 | [Bringing an agent app's window to the front](016-agent-app-window-to-front.md) | macOS API | 2026-12-10 |

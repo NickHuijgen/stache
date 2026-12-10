@@ -299,14 +299,9 @@ final class StashTextView: NSTextView {
         guard flags.contains(.command), !flags.contains(.control), !flags.contains(.option) else {
             return super.performKeyEquivalent(with: event)
         }
+        if performStandardEditingShortcut(event) { return true }
         let shift = flags.contains(.shift)
         switch event.charactersIgnoringModifiers?.lowercased() {
-        case "z":
-            shift ? undoManager?.redo() : undoManager?.undo()
-        case "x" where !shift: cut(nil)
-        case "c" where !shift: copy(nil)
-        case "v" where !shift: pasteAsPlainText(nil)
-        case "a" where !shift: selectAll(nil)
         case "f" where !shift: textFinderAction(.showFindInterface)
         case "g": textFinderAction(shift ? .previousMatch : .nextMatch)
         case "e" where !shift: textFinderAction(.setSearchString)

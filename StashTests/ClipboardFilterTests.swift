@@ -35,6 +35,16 @@ final class FakePasteboard: PasteboardReading {
     }
 }
 
+extension UserDefaults {
+    /// A fresh, empty defaults domain, so tests never touch the app's real preferences.
+    static func isolatedForTests() -> UserDefaults {
+        let name = "StashTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+}
+
 @MainActor
 struct ClipboardFilterTests {
     let excluded: Set<String> = ["com.1password.1password"]
@@ -48,7 +58,8 @@ struct ClipboardFilterTests {
             store: store,
             pasteboard: pasteboard,
             frontmostBundleID: { frontmost },
-            excludedBundleIDs: { self.excluded }
+            excludedBundleIDs: { self.excluded },
+            defaults: .isolatedForTests()
         )
         return (monitor, store)
     }

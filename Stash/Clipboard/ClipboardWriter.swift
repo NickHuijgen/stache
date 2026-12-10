@@ -14,4 +14,11 @@ enum ClipboardWriter {
         pasteboard.setString(clip.plain, forType: .string)
         pasteboard.setData(Data(), forType: .stashInternal)
     }
+
+    /// Writes edited text: plain only (editing drops formatting, decision 032).
+    static func copyPlain(_ text: String, to pasteboard: NSPasteboard = .general) {
+        pasteboard.declareTypes([.string, .stashInternal], owner: nil)
+        pasteboard.setString(text, forType: .string)
+        pasteboard.setData(Data(), forType: .stashInternal)
+    }
 }

@@ -41,6 +41,7 @@ final class ClipboardMonitor {
     @ObservationIgnored private let frontmostBundleID: @MainActor () -> String?
     @ObservationIgnored private let excludedBundleIDs: @MainActor () -> Set<String>
     @ObservationIgnored private let isPaused: @MainActor () -> Bool
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastChangeCount: Int
 
@@ -51,15 +52,45 @@ final class ClipboardMonitor {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         },
         excludedBundleIDs: @escaping @MainActor () -> Set<String> = { ExclusionList.current() },
-        isPaused: @escaping @MainActor () -> Bool = { AppSettings.capturePaused() }
+        isPaused: @escaping @MainActor () -> Bool = { AppSettings.capturePaused() },
+        defaults: UserDefaults = .standard
     ) {
         self.isPaused = isPaused
+        self.defaults = defaults
         self.store = store
         self.pasteboard = pasteboard
         self.frontmostBundleID = frontmostBundleID
         self.excludedBundleIDs = excludedBundleIDs
         // Don't import whatever was on the pasteboard before launch.
         self.lastChangeCount = pasteboard.changeCount
+        restoreCurrent()
+    }
+
+    // MARK: - Current clip
+
+    private static let currentIDKey = "currentClipID"
+    private static let currentChangeCountKey = "currentClipChangeCount"
+
+    /// After a relaunch the clipboard may still hold the same clip. `changeCount` proves it
+    /// hasn't changed in between, without reading the contents.
+    private func restoreCurrent() {
+        guard defaults.object(forKey: Self.currentChangeCountKey) as? Int == pasteboard.changeCount,
+              let raw = defaults.string(forKey: Self.currentIDKey), let id = UUID(uuidString: raw)
+        else { return }
+        store.setCurrent(id)
+    }
+
+    private func rememberCurrent() {
+        defaults.set(store.currentID?.uuidString, forKey: Self.currentIDKey)
+        defaults.set(pasteboard.changeCount, forKey: Self.currentChangeCountKey)
+    }
+
+    /// Call right after Stash writes `clipID`'s content to the pasteboard: the write is not
+    /// read back, and that clip becomes the current one.
+    func didWrite(clipID: Clip.ID) {
+        lastChangeCount = pasteboard.changeCount
+        store.setCurrent(clipID)
+        rememberCurrent()
     }
 
     var isPolling: Bool { timer != nil }
@@ -117,7 +148,11 @@ final class ClipboardMonitor {
         lastChangeCount = count
         // While paused, keep tracking changeCount (so nothing copied meanwhile is imported
         // on resume) but never read contents.
-        guard !isPaused() else { return .skip(.paused) }
+        guard !isPaused() else {
+            store.setCurrent(nil)
+            rememberCurrent()
+            return .skip(.paused)
+        }
 
         let source = frontmostBundleID()
         let decision = ClipboardFilter.evaluate(
@@ -128,8 +163,13 @@ final class ClipboardMonitor {
             readRTF: { pasteboard.readRTF() }
         )
         if case let .capture(plain, rtf) = decision {
-            store.add(plain: plain, rtf: rtf, sourceAppBundleID: source)
+            let clip = store.add(plain: plain, rtf: rtf, sourceAppBundleID: source)
+            store.setCurrent(clip.id)
+        } else if decision != .skip(.ownWrite) {
+            // The clipboard now holds something Stash didn't store (password, excluded app, ...).
+            store.setCurrent(nil)
         }
+        rememberCurrent()
         return decision
     }
 }

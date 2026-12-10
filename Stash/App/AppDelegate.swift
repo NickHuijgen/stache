@@ -24,14 +24,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.scratchpad = scratchpad
         Task { await scratchpad.start() }
 
+        let editSession = ClipEditSession(store: clipStore) { text, clipID in
+            ClipboardWriter.copyPlain(text)
+            monitor.didWrite(clipID: clipID)
+        }
         let drawer = DrawerController(
             content: DrawerView()
                 .environment(clipStore)
                 .environment(monitor)
+                .environment(editSession)
                 .environment(scratchpad)
         )
         drawer.onShow = { monitor.refreshAccess() }
-        drawer.onHide = { Task { await scratchpad.save() } }
+        drawer.onHide = {
+            editSession.end()
+            Task { await scratchpad.save() }
+        }
         drawerController = drawer
         let store = clipStore
         let settings = SettingsWindowController(clearHistory: { store.clearHistory() })
