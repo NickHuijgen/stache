@@ -12,3 +12,7 @@ DerivedData/
 Configs/Local.xcconfig
 
 .DS_Store
+build-*/
+
+# Agent worktrees
+.claude/worktrees/

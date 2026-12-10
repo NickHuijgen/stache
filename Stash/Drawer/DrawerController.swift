@@ -27,10 +27,13 @@ final class DrawerController {
     private var clickOutsideMonitor: Any?
 
     /// Called each time the drawer starts opening (e.g. to re-check pasteboard access).
-    var onShow: (() -> Void)?
+    var onShow: (@MainActor () -> Void)?
+
+    /// Called when the drawer starts closing (e.g. to save the scratchpad).
+    var onHide: (@MainActor () -> Void)?
 
     /// - Parameter content: the drawer's SwiftUI content. It receives `\.closeDrawer` in its environment.
-    init<Content: View>(content: Content) {
+    init(content: some View) {
         panel = DrawerPanel(contentRect: .zero)
 
         let container = NSView()
@@ -90,6 +93,7 @@ final class DrawerController {
         if automatic { lastAutoHide = Date() }
         state = .hiding
         removeMonitors()
+        onHide?()
         animate(visible: false) { [weak self] in
             guard let self, self.state == .hiding else { return }
             self.panel.orderOut(nil)

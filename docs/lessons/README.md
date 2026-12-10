@@ -13,3 +13,6 @@ Each lesson: what happened, why, what to do.
 | 006 | [Test gestures from where the user actually is](006-test-gestures-where-users-start.md) | UX | 2026-12-10 |
 | 007 | [Hosted unit tests launch the real app](007-hosted-tests-run-the-app.md) | Testing | 2026-12-10 |
 | 008 | [`NSPasteboard.accessBehavior` has a hidden first state](008-pasteboard-access-default-state.md) | macOS API | 2026-12-10 |
+| 010 | [`.none` in an array of optionals means `nil`](010-optional-none-in-tests.md) | Swift | 2026-12-10 |
+| 011 | [NSTextStorageDelegate under Swift 6 strict concurrency](011-textstorage-delegate-swift6.md) | Swift | 2026-12-10 |
+| 012 | [Building milestones in parallel worktrees](012-parallel-worktrees.md) | Process | 2026-12-10 |

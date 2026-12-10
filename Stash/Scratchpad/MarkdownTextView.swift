@@ -1,0 +1,300 @@
+import AppKit
+import SwiftUI
+
+/// `NSTextView` (TextKit 2) with live markdown styling, wrapped for SwiftUI.
+/// SwiftUI's `TextEditor` can't do incremental attribute styling, hence AppKit (decision 010).
+struct MarkdownTextView: NSViewRepresentable {
+    let document: ScratchpadDocument
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(document: document)
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let textView = StashTextView(usingTextLayoutManager: true)
+        textView.configureForMarkdown()
+        textView.autoresizingMask = [.width]
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+
+        let coordinator = context.coordinator
+        coordinator.textView = textView
+        textView.delegate = coordinator
+        textView.textStorage?.delegate = coordinator
+        coordinator.replaceAll(with: document.currentText)
+
+        document.textSource = { [weak textView] in textView?.string }
+        document.onExternalChange = { [weak coordinator] text in coordinator?.replaceAll(with: text) }
+
+        let scrollView = NSScrollView()
+        scrollView.documentView = textView
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        return scrollView
+    }
+
+    func updateNSView(_ nsView: NSScrollView, context: Context) {}
+
+    // MARK: - Coordinator
+
+    @MainActor
+    // The text view's storage is only edited on the main thread, so the delegate callback
+    // arrives there; @preconcurrency checks that at runtime instead of at compile time.
+    final class Coordinator: NSObject, NSTextViewDelegate, @preconcurrency NSTextStorageDelegate {
+        let document: ScratchpadDocument
+        weak var textView: StashTextView?
+
+        init(document: ScratchpadDocument) {
+            self.document = document
+        }
+
+        /// Replaces the whole text (initial load, external change). Not undoable and not an "edit".
+        func replaceAll(with text: String) {
+            guard let textView, let storage = textView.textStorage, storage.string != text else { return }
+            let selection = textView.selectedRange()
+            storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: text)
+            let location = min(selection.location, storage.length)
+            textView.setSelectedRange(NSRange(location: location, length: 0))
+            textView.undoManager?.removeAllActions(withTarget: storage)
+        }
+
+        // MARK: NSTextStorageDelegate
+
+        /// Re-styles only the paragraphs the edit touched (plus any whose fence state changed).
+        /// Changing attributes (not characters) here is allowed by `NSTextStorage`.
+        func textStorage(
+            _ textStorage: NSTextStorage,
+            didProcessEditing editedMask: NSTextStorageEditActions,
+            range editedRange: NSRange,
+            changeInLength delta: Int
+        ) {
+            guard editedMask.contains(.editedCharacters) else { return }
+            let plan = MarkdownStyler.restylePlan(TextStorageLineSource(storage: textStorage), edited: editedRange)
+            for paragraph in plan {
+                MarkdownTheme.apply(paragraph, to: textStorage)
+            }
+        }
+
+        // MARK: NSTextViewDelegate
+
+        func textDidChange(_ notification: Notification) {
+            document.noteEdited()
+        }
+
+        func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            switch commandSelector {
+            case #selector(NSResponder.insertNewline(_:)):
+                return continueList(in: textView)
+            case #selector(NSResponder.insertTab(_:)):
+                return indentListItems(in: textView, outdent: false)
+            case #selector(NSResponder.insertBacktab(_:)):
+                return indentListItems(in: textView, outdent: true)
+            default:
+                return false
+            }
+        }
+
+        /// Return on a list line continues the list; Return on an empty item ends it.
+        private func continueList(in textView: NSTextView) -> Bool {
+            let selection = textView.selectedRange()
+            guard selection.length == 0, let storage = textView.textStorage else { return false }
+            let text = storage.string as NSString
+            let paragraph = text.paragraphRange(for: NSRange(location: selection.location, length: 0))
+            if let raw = paragraph.location < storage.length
+                ? storage.attribute(.stashFence, at: paragraph.location, effectiveRange: nil) as? Int : nil,
+               MarkdownStyler.FenceKind(rawValue: raw) != MarkdownStyler.FenceKind.none {
+                return false // inside a code block: plain newline
+            }
+            let content = MarkdownStyler.contentRange(of: paragraph, in: text)
+            switch MarkdownStyler.listContinuation(for: text.substring(with: content)) {
+            case .notAList:
+                return false
+            case .endList:
+                textView.insertText("", replacementRange: content)
+                return true
+            case .continueList(let prefix, let currentPrefixLength):
+                guard selection.location >= content.location + currentPrefixLength else { return false }
+                textView.insertText("\n" + prefix, replacementRange: selection)
+                return true
+            }
+        }
+
+        /// Tab / Shift-Tab on list lines indents or outdents every list line in the selection.
+        private func indentListItems(in textView: NSTextView, outdent: Bool) -> Bool {
+            let selection = textView.selectedRange()
+            let text = textView.string as NSString
+            let block = text.paragraphRange(for: selection)
+            var lines: [String] = []
+            var changed = false
+            var firstDelta = 0
+            var totalDelta = 0
+            var location = block.location
+            while location < NSMaxRange(block) {
+                let paragraph = text.paragraphRange(for: NSRange(location: location, length: 0))
+                let content = MarkdownStyler.contentRange(of: paragraph, in: text)
+                let line = text.substring(with: content)
+                let terminator = text.substring(with: NSRange(location: NSMaxRange(content),
+                                                              length: NSMaxRange(paragraph) - NSMaxRange(content)))
+                let newLine = (outdent ? MarkdownStyler.outdented(line) : MarkdownStyler.indented(line)) ?? line
+                if newLine != line {
+                    changed = true
+                    let delta = (newLine as NSString).length - content.length
+                    if location == block.location { firstDelta = delta }
+                    totalDelta += delta
+                }
+                lines.append(newLine + terminator)
+                guard NSMaxRange(paragraph) > location else { break }
+                location = NSMaxRange(paragraph)
+            }
+            // No list lines: let Tab/Shift-Tab do their default. List lines that can't be
+            // outdented further: swallow Shift-Tab so focus doesn't jump away.
+            guard changed else { return outdent && lines.contains(where: { MarkdownStyler.isListItem($0) }) }
+
+            let replacement = lines.joined()
+            guard textView.shouldChangeText(in: block, replacementString: replacement) else { return true }
+            textView.textStorage?.replaceCharacters(in: block, with: replacement)
+            textView.didChangeText()
+            let start = max(block.location, selection.location + firstDelta)
+            let end = max(start, NSMaxRange(selection) + totalDelta)
+            textView.setSelectedRange(NSRange(location: start, length: end - start))
+            return true
+        }
+    }
+}
+
+/// Text view with the scratchpad's behaviour: checkbox clicks, ⌘-click links, and its own
+/// handling of standard editing shortcuts (the drawer is a non-activating panel in an
+/// agent app, so the main menu's key equivalents can't be relied on).
+final class StashTextView: NSTextView {
+    private var keyObserver: NSObjectProtocol?
+
+    func configureForMarkdown() {
+        isRichText = false                 // copy/paste plain markdown only
+        importsGraphics = false
+        allowsUndo = true
+        usesFindBar = true
+        isIncrementalSearchingEnabled = true
+        drawsBackground = false
+        textContainerInset = NSSize(width: 14, height: 12)
+        typingAttributes = MarkdownTheme.baseAttributes
+
+        // Spelling follows the system settings; substitutions that would corrupt markdown are off.
+        isContinuousSpellCheckingEnabled = true
+        isAutomaticSpellingCorrectionEnabled = NSSpellChecker.isAutomaticSpellingCorrectionEnabled
+        isAutomaticTextReplacementEnabled = NSSpellChecker.isAutomaticTextReplacementEnabled
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        isAutomaticLinkDetectionEnabled = false
+        isAutomaticDataDetectionEnabled = false
+    }
+
+    // MARK: Focus
+
+    /// When the drawer opens and nothing has focus yet, the scratchpad takes it.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let keyObserver { NotificationCenter.default.removeObserver(keyObserver) }
+        keyObserver = nil
+        guard let window else { return }
+        keyObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.takeFocusIfNothingFocused() }
+        }
+        if window.isKeyWindow { takeFocusIfNothingFocused() }
+    }
+
+    private func takeFocusIfNothingFocused() {
+        guard let window, window.firstResponder == nil || window.firstResponder === window else { return }
+        window.makeFirstResponder(self)
+    }
+
+    // MARK: Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let index = characterIndexForInsertion(at: point)
+
+        if event.modifierFlags.contains(.command), let url = attributeValue(.stashLink, near: index) as? String,
+           let target = URL(string: url), target.scheme != nil {
+            NSWorkspace.shared.open(target)
+            return
+        }
+        if let boxRange = checkboxRange(near: index) {
+            toggleCheckbox(in: boxRange)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    private func attributeValue(_ key: NSAttributedString.Key, near index: Int) -> Any? {
+        guard let storage = textStorage else { return nil }
+        for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
+            if let value = storage.attribute(key, at: candidate, effectiveRange: nil) { return value }
+        }
+        return nil
+    }
+
+    private func checkboxRange(near index: Int) -> NSRange? {
+        guard let storage = textStorage else { return nil }
+        for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
+            var range = NSRange()
+            if storage.attribute(.stashCheckbox, at: candidate, longestEffectiveRange: &range,
+                                 in: NSRange(location: 0, length: storage.length)) != nil, range.length == 3 {
+                return range
+            }
+        }
+        return nil
+    }
+
+    /// Flips `[ ]` ↔ `[x]` as an undoable edit, without moving the cursor.
+    private func toggleCheckbox(in boxRange: NSRange) {
+        let markRange = NSRange(location: boxRange.location + 1, length: 1)
+        let current = (string as NSString).substring(with: markRange)
+        let replacement = current == " " ? "x" : " "
+        let selection = selectedRange()
+        guard shouldChangeText(in: markRange, replacementString: replacement) else { return }
+        textStorage?.replaceCharacters(in: markRange, with: replacement)
+        didChangeText()
+        setSelectedRange(selection)
+    }
+
+    // MARK: Keyboard
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard window?.firstResponder === self, event.type == .keyDown else {
+            return super.performKeyEquivalent(with: event)
+        }
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard flags.contains(.command), !flags.contains(.control), !flags.contains(.option) else {
+            return super.performKeyEquivalent(with: event)
+        }
+        let shift = flags.contains(.shift)
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "z":
+            shift ? undoManager?.redo() : undoManager?.undo()
+        case "x" where !shift: cut(nil)
+        case "c" where !shift: copy(nil)
+        case "v" where !shift: pasteAsPlainText(nil)
+        case "a" where !shift: selectAll(nil)
+        case "f" where !shift: textFinderAction(.showFindInterface)
+        case "g": textFinderAction(shift ? .previousMatch : .nextMatch)
+        case "e" where !shift: textFinderAction(.setSearchString)
+        default:
+            return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+
+    private func textFinderAction(_ action: NSTextFinder.Action) {
+        let item = NSMenuItem()
+        item.tag = action.rawValue
+        performTextFinderAction(item)
+    }
+}
