@@ -25,3 +25,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 016 | [Top-edge gesture detection rules](016-edge-gesture-detection.md) | Feature | Accepted 2026-12-10 (M1) |
 | 017 | [Drawer closing rules](017-drawer-closing-rules.md) | Feature | Accepted 2026-12-10 (M1) |
 | 018 | [Drawer spans the full screen width](018-drawer-full-width.md) | Feature | Accepted 2026-12-10 (M1) |
+| 019 | [Pasteboard access: four states, one user-initiated read](019-pasteboard-access-states.md) | Feature / privacy | Accepted 2026-12-10 (M2) |
+| 020 | [Clip store rules (order, caps, dedupe, persistence)](020-clip-store-rules.md) | Architecture | Accepted 2026-12-10 (M2) |
+| 021 | [Copy-back and skipping Stash's own writes](021-copy-back-and-own-writes.md) | Feature | Accepted 2026-12-10 (M2) |
+| 022 | [Clip list keyboard handling lives on the search field](022-clip-list-keyboard-focus.md) | Feature | Accepted 2026-12-10 (M2) |

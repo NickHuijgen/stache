@@ -1,0 +1,129 @@
+import AppKit
+import Observation
+
+/// Pasteboard privacy state (SPEC §5.2), mapped from `NSPasteboard.AccessBehavior`.
+enum ClipboardAccess: Equatable, Sendable {
+    /// "Always allow": capture normally.
+    case allowed
+    /// `.default`: Stash has never triggered an access alert, so it is not yet listed in System Settings.
+    case notDetermined
+    /// `.ask`: every programmatic read would show an alert.
+    case ask
+    /// `.alwaysDeny`.
+    case denied
+
+    init(_ behavior: NSPasteboard.AccessBehavior) {
+        switch behavior {
+        case .alwaysAllow: self = .allowed
+        case .alwaysDeny: self = .denied
+        case .ask: self = .ask
+        default: self = .notDetermined
+        }
+    }
+}
+
+/// Polls the general pasteboard's `changeCount` every 0.5 s and stores new text clips.
+/// Contents are only read when the count changed and only while access is "always allow",
+/// so Stash never triggers a stream of privacy alerts.
+@Observable
+@MainActor
+final class ClipboardMonitor {
+    nonisolated static let pollInterval: TimeInterval = 0.5
+    nonisolated static let pollTolerance: TimeInterval = 0.25
+    nonisolated static let settingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Pasteboard"
+    )!
+
+    private(set) var access: ClipboardAccess = .notDetermined
+
+    @ObservationIgnored private let pasteboard: any PasteboardReading
+    @ObservationIgnored private let store: ClipStore
+    @ObservationIgnored private let frontmostBundleID: @MainActor () -> String?
+    @ObservationIgnored private let excludedBundleIDs: @MainActor () -> Set<String>
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var lastChangeCount: Int
+
+    init(
+        store: ClipStore,
+        pasteboard: any PasteboardReading = NSPasteboard.general,
+        frontmostBundleID: @escaping @MainActor () -> String? = {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        },
+        excludedBundleIDs: @escaping @MainActor () -> Set<String> = { ExclusionList.current() }
+    ) {
+        self.store = store
+        self.pasteboard = pasteboard
+        self.frontmostBundleID = frontmostBundleID
+        self.excludedBundleIDs = excludedBundleIDs
+        // Don't import whatever was on the pasteboard before launch.
+        self.lastChangeCount = pasteboard.changeCount
+    }
+
+    var isPolling: Bool { timer != nil }
+
+    /// Re-reads the access behaviour and starts or stops polling.
+    /// Called on launch and whenever the drawer opens.
+    func refreshAccess() {
+        access = ClipboardAccess(pasteboard.accessBehavior)
+        if access == .allowed {
+            startPolling()
+        } else {
+            stopPolling()
+        }
+    }
+
+    /// User-initiated from the onboarding card while `.notDetermined`: one read, which makes
+    /// macOS show its alert once and list Stash in System Settings (state becomes `.ask`).
+    func requestAccess() {
+        _ = pasteboard.typeIdentifiers
+        _ = pasteboard.readString()
+        lastChangeCount = pasteboard.changeCount
+        refreshAccess()
+    }
+
+    func openPrivacySettings() {
+        NSWorkspace.shared.open(Self.settingsURL)
+    }
+
+    /// Call right after Stash writes to the pasteboard, so its own write is never read back.
+    func ignoreCurrentChange() {
+        lastChangeCount = pasteboard.changeCount
+    }
+
+    private func startPolling() {
+        guard timer == nil else { return }
+        lastChangeCount = pasteboard.changeCount
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.checkForChanges() }
+        }
+        timer.tolerance = Self.pollTolerance
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func stopPolling() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// One poll tick. Returns the filter decision when the pasteboard changed (for tests).
+    @discardableResult
+    func checkForChanges() -> ClipboardFilter.Decision? {
+        let count = pasteboard.changeCount
+        guard count != lastChangeCount else { return nil }
+        lastChangeCount = count
+
+        let source = frontmostBundleID()
+        let decision = ClipboardFilter.evaluate(
+            types: pasteboard.typeIdentifiers,
+            frontmostBundleID: source,
+            excludedBundleIDs: excludedBundleIDs(),
+            readPlain: { pasteboard.readString() },
+            readRTF: { pasteboard.readRTF() }
+        )
+        if case let .capture(plain, rtf) = decision {
+            store.add(plain: plain, rtf: rtf, sourceAppBundleID: source)
+        }
+        return decision
+    }
+}

@@ -5,6 +5,7 @@ xcuserdata/
 
 # Build output
 build/
+build-*/
 DerivedData/
 
 # Local signing settings (your Team ID)

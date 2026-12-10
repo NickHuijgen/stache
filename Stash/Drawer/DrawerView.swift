@@ -6,7 +6,7 @@ struct DrawerView: View {
     var body: some View {
         GeometryReader { proxy in
             HStack(spacing: 0) {
-                placeholder("Clipboard", systemImage: "doc.on.clipboard")
+                ClipListView()
                     .frame(width: proxy.size.width * 0.4)
                 Divider()
                 placeholder("Scratchpad", systemImage: "square.and.pencil")

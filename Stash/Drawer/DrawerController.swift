@@ -26,7 +26,11 @@ final class DrawerController {
     private var keyMonitor: Any?
     private var clickOutsideMonitor: Any?
 
-    init() {
+    /// Called each time the drawer starts opening (e.g. to re-check pasteboard access).
+    var onShow: (() -> Void)?
+
+    /// - Parameter content: the drawer's SwiftUI content. It receives `\.closeDrawer` in its environment.
+    init<Content: View>(content: Content) {
         panel = DrawerPanel(contentRect: .zero)
 
         let container = NSView()
@@ -40,11 +44,12 @@ final class DrawerController {
         sheet.maskImage = Self.bottomRoundedMask(radius: Self.cornerRadius)
         container.addSubview(sheet)
 
-        let host = NSHostingView(rootView: DrawerView())
+        panel.onResignKey = { [weak self] in self?.hide(automatic: true) }
+
+        let close = CloseDrawerAction { [weak self] in self?.hide() }
+        let host = NSHostingView(rootView: content.environment(\.closeDrawer, close))
         host.autoresizingMask = [.width, .height]
         sheet.addSubview(host)
-
-        panel.onResignKey = { [weak self] in self?.hide(automatic: true) }
     }
 
     var isVisible: Bool { state == .showing || state == .shown }
@@ -69,6 +74,7 @@ final class DrawerController {
         }
 
         state = .showing
+        onShow?()
         panel.makeKeyAndOrderFront(nil)
         installMonitors()
         animate(visible: true) { [weak self] in
