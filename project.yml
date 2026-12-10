@@ -1,0 +1,64 @@
+name: Stash
+
+options:
+  bundleIdPrefix: app.stash
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: Configs/Base.xcconfig
+  Release: Configs/Base.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ARCHS: arm64
+    MACOSX_DEPLOYMENT_TARGET: "27.0"
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  Stash:
+    type: application
+    platform: macOS
+    sources:
+      - path: Stash
+    info:
+      path: Stash/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Stash
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.stash.Stash
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+
+  StashTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: StashTests
+    dependencies:
+      - target: Stash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.stash.StashTests
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  Stash:
+    build:
+      targets:
+        Stash: all
+        StashTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - StashTests
+    archive:
+      config: Release

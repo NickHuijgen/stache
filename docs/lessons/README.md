@@ -1,0 +1,11 @@
+# Lessons learned
+
+Things we learned the hard way while building Stash. One file per lesson; add a line here when you add a file.
+Each lesson: what happened, why, what to do.
+
+| # | Lesson | Area | Date |
+|---|---|---|---|
+| 001 | [Xcode setup needs a real terminal for sudo](001-xcode-setup.md) | Toolchain | 2026-12-10 |
+| 002 | [Code signing with a free Personal Team](002-code-signing.md) | Signing | 2026-12-10 |
+| 003 | [CI runs on a self-hosted runner on the Mac](003-ci-self-hosted-runner.md) | CI | 2026-12-10 |
+| 004 | [Swift 6: main-actor constants as default arguments](004-swift6-default-arguments.md) | Swift | 2026-12-10 |

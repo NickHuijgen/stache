@@ -1,0 +1,4 @@
+// Copy to Configs/Local.xcconfig (git-ignored) and set your Personal Team ID.
+// Find it in Xcode → Settings → Accounts, or in the Apple Development certificate
+// name shown by: security find-identity -v -p codesigning
+DEVELOPMENT_TEAM = XXXXXXXXXX

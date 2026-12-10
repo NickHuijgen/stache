@@ -16,8 +16,17 @@ Stash is a lightweight native macOS menu-bar app: a drawer that slides down from
 - Build: `xcodebuild -scheme Stash -configuration Debug build`
 - Test: `xcodebuild -scheme Stash test`
 - Install locally: `make install` (copies the Release build to /Applications)
+- Start the CI runner (self-hosted, needed for PR checks): `~/actions-runner-stash/run.sh`
 
 ## Workflow
 - Work one milestone (SPEC §11) per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
 - If a spec decision turns out to be impractical (e.g. an API behaves differently on macOS 27), stop and explain the trade-off instead of silently changing behaviour.
+
+## Lessons
+- Read `docs/lessons/README.md` before starting work: it records setup pitfalls (Xcode, signing, CI runner) and their fixes.
+- When something costs real debugging time or turns out different from what we expected, add a lesson file `docs/lessons/NNN-short-name.md` (what happened / why / what to do) and a row in the index.
+
+## Decisions
+- Architectural and feature decisions live in `docs/decisions/` (index: `docs/decisions/README.md`). Read the relevant ones before changing an area.
+- When a PR makes or changes a decision, add `docs/decisions/NNN-short-name.md` (status / context / decision / why / consequences) and a row in the index. Supersede old decisions instead of rewriting them.

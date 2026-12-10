@@ -1,0 +1,23 @@
+# Decisions
+
+Architectural and feature decisions for Stash, one file per decision (context → decision → why → consequences).
+The spec (`docs/SPEC.md`) describes the plan; these files record what we chose and why, including where we deviate from or refine the spec.
+
+To change a decision, don't edit history: add a new file and mark the old one **Superseded by NNN**.
+
+| # | Decision | Area | Status |
+|---|---|---|---|
+| 001 | [Native Swift 6 with SwiftUI + AppKit](001-native-swift-appkit-swiftui.md) | Architecture | Accepted (spec §2) |
+| 002 | [Target macOS 27 and Apple Silicon only](002-macos27-arm64-only.md) | Platform | Accepted (spec §2) |
+| 003 | [No third-party dependencies](003-no-dependencies.md) | Architecture | Accepted (spec §1) |
+| 004 | [XcodeGen generates the Xcode project](004-xcodegen.md) | Tooling | Accepted (spec §2) |
+| 005 | [Menu bar agent app with a status item](005-agent-app-status-item.md) | Feature | Accepted (spec §3), built in M0 |
+| 006 | [Drawer is a non-activating NSPanel at status-bar level](006-drawer-nspanel.md) | Architecture | Accepted (spec §4.1), built in M0 |
+| 007 | [Drawer geometry: below the menu bar, capped width, 40% height](007-drawer-geometry.md) | Feature | Accepted, built in M0 |
+| 008 | [Clipboard: poll changeCount, store as one JSON file](008-clipboard-polling-json.md) | Architecture | Accepted (spec §5), M2 |
+| 009 | [Choosing a clip copies it; the user presses ⌘V](009-manual-paste.md) | Feature | Accepted (spec §5.4) |
+| 010 | [Scratchpad: NSTextView (TextKit 2) with a hand-written incremental markdown styler](010-scratchpad-textkit2-styler.md) | Architecture | Accepted (spec §6), M3 |
+| 011 | [CI runs on a self-hosted runner on the dev Mac](011-ci-self-hosted-runner.md) | Tooling | Accepted 2026-12-10 |
+| 012 | [Apple Development signing, team ID in a git-ignored xcconfig](012-signing-local-xcconfig.md) | Tooling | Accepted 2026-12-10 |
+| 013 | [Bundle IDs and test framework](013-bundle-ids-and-tests.md) | Tooling | Accepted 2026-12-10 |
+| 014 | [Workflow: one milestone per branch and PR; docs for lessons and decisions](014-workflow-milestones.md) | Process | Accepted 2026-12-10 |
