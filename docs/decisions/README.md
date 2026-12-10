@@ -33,3 +33,6 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 026 | [Incremental markdown styling with a stored fence state](026-incremental-markdown-styling.md) | Architecture | Accepted 2026-12-10 (M3) |
 | 027 | [Scratchpad text view: shortcuts, plain text, substitutions, focus](027-scratchpad-text-view-behaviour.md) | Feature | Accepted 2026-12-10 (M3) |
 | 028 | [List editing, checkboxes and links](028-list-editing-checkboxes-links.md) | Feature | Accepted 2026-12-10 (M3) |
+| 029 | [Settings window owned by AppKit; settings in UserDefaults with clamped accessors](029-settings-window-and-storage.md) | Architecture | Accepted 2026-12-10 (M4) |
+| 030 | [What each setting does](030-settings-behaviour.md) | Feature | Accepted 2026-12-10 (M4) |
+| 031 | [Settings window layout: toolbar tabs, hand-built grouped sections](031-settings-window-layout.md) | Feature | Accepted 2026-12-10 (M4) |

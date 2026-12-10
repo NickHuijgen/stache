@@ -40,6 +40,7 @@ final class ClipboardMonitor {
     @ObservationIgnored private let store: ClipStore
     @ObservationIgnored private let frontmostBundleID: @MainActor () -> String?
     @ObservationIgnored private let excludedBundleIDs: @MainActor () -> Set<String>
+    @ObservationIgnored private let isPaused: @MainActor () -> Bool
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastChangeCount: Int
 
@@ -49,8 +50,10 @@ final class ClipboardMonitor {
         frontmostBundleID: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         },
-        excludedBundleIDs: @escaping @MainActor () -> Set<String> = { ExclusionList.current() }
+        excludedBundleIDs: @escaping @MainActor () -> Set<String> = { ExclusionList.current() },
+        isPaused: @escaping @MainActor () -> Bool = { AppSettings.capturePaused() }
     ) {
+        self.isPaused = isPaused
         self.store = store
         self.pasteboard = pasteboard
         self.frontmostBundleID = frontmostBundleID
@@ -112,6 +115,9 @@ final class ClipboardMonitor {
         let count = pasteboard.changeCount
         guard count != lastChangeCount else { return nil }
         lastChangeCount = count
+        // While paused, keep tracking changeCount (so nothing copied meanwhile is imported
+        // on resume) but never read contents.
+        guard !isPaused() else { return .skip(.paused) }
 
         let source = frontmostBundleID()
         let decision = ClipboardFilter.evaluate(

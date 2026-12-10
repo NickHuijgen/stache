@@ -63,6 +63,12 @@ final class ClipStore {
         return true
     }
 
+    /// "Clear history": removes every unpinned clip. Pins are deliberate and are kept (decision 030).
+    func clearHistory() {
+        clips.removeAll { !$0.pinned }
+        scheduleSave()
+    }
+
     func delete(_ id: Clip.ID) {
         clips.removeAll { $0.id == id }
         scheduleSave()

@@ -11,13 +11,13 @@ import AppKit
 final class EdgeGestureMonitor {
     /// Distance from the top edge (pt) that still counts as "at the top".
     nonisolated static let edgeTolerance: CGFloat = 2
-    /// Accumulated scroll (pt) needed within the window. Becomes a setting in M4.
-    nonisolated static let openThreshold: Double = 30
-    nonisolated static let closeThreshold: Double = 30
 
     private let drawer: DrawerController
-    private var openDetector = ScrollGestureDetector(threshold: openThreshold)
-    private var closeDetector = ScrollGestureDetector(threshold: closeThreshold)
+    private var openDetector = ScrollGestureDetector(threshold: AppSettings.defaultGestureThreshold)
+    private var closeDetector = ScrollGestureDetector(threshold: AppSettings.defaultGestureThreshold)
+    /// Settings are cached and refreshed on change, so the per-scroll-event path stays cheap.
+    private var screenMode = AppSettings.ScreenMode.pointer
+    private var defaultsObserver: NSObjectProtocol?
     /// Decided when a gesture starts: may this gesture close the drawer?
     private var closeEligible = false
     private var globalMonitor: Any?
@@ -29,6 +29,12 @@ final class EdgeGestureMonitor {
 
     func start() {
         guard globalMonitor == nil else { return }
+        applySettings()
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applySettings() }
+        }
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
@@ -43,11 +49,26 @@ final class EdgeGestureMonitor {
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         globalMonitor = nil
         localMonitor = nil
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        defaultsObserver = nil
+    }
+
+    private func applySettings() {
+        let threshold = AppSettings.gestureThreshold()
+        openDetector.threshold = threshold
+        closeDetector.threshold = threshold
+        screenMode = AppSettings.screenMode()
+    }
+
+    /// Screens where the top-edge gesture works, per the "Open on" setting.
+    private var gestureScreenFrames: [CGRect] {
+        let screens = screenMode == .main ? Array(NSScreen.screens.prefix(1)) : NSScreen.screens
+        return screens.map(\.frame)
     }
 
     private func handle(_ event: NSEvent) {
         let mouse = NSEvent.mouseLocation
-        let atTop = Self.isAtTopEdge(mouse, screenFrames: NSScreen.screens.map(\.frame))
+        let atTop = Self.isAtTopEdge(mouse, screenFrames: gestureScreenFrames)
         let phase = event.gesturePhase
 
         if drawer.isVisible {

@@ -16,3 +16,6 @@ Each lesson: what happened, why, what to do.
 | 010 | [`.none` in an array of optionals means `nil`](010-optional-none-in-tests.md) | Swift | 2026-12-10 |
 | 011 | [NSTextStorageDelegate under Swift 6 strict concurrency](011-textstorage-delegate-swift6.md) | Swift | 2026-12-10 |
 | 012 | [Building milestones in parallel worktrees](012-parallel-worktrees.md) | Process | 2026-12-10 |
+| 013 | [An agent app can't rely on the SwiftUI Settings scene](013-agent-app-settings-window.md) | macOS API | 2026-12-10 |
+| 014 | [Measuring the §7 performance budgets](014-measuring-budgets.md) | Performance | 2026-12-10 |
+| 015 | [Settings window sizing, checking UI without Screen Recording, and keeping system state in sync](015-settings-window-layout.md) | SwiftUI / AppKit | 2026-12-10 |

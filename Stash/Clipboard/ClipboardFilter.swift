@@ -21,6 +21,8 @@ enum ClipboardFilter {
         case excludedApp
         case noText
         case emptyText
+        /// Capturing is paused in Settings or the menu.
+        case paused
     }
 
     enum Decision: Equatable, Sendable {

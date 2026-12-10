@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import SwiftUI
 
 /// Owns the drawer panel: positioning, slide animation and the key/click closing behaviours.
@@ -17,6 +18,11 @@ final class DrawerController {
     nonisolated static let reopenDebounce: TimeInterval = 0.3
 
     private enum State { case hidden, showing, shown, hiding }
+
+    /// Open latency (SPEC §7 budget: < 100 ms from trigger to first frame). Visible in Instruments
+    /// (os_signpost, category "Drawer") and in Console / `log show` as a debug message.
+    private static let signposter = OSSignposter(subsystem: "app.stash.Stash", category: "Drawer")
+    private static let logger = Logger(subsystem: "app.stash.Stash", category: "Drawer")
 
     private let panel: DrawerPanel
     private let sheet: NSVisualEffectView
@@ -57,6 +63,24 @@ final class DrawerController {
 
     var isVisible: Bool { state == .showing || state == .shown }
 
+    /// Builds the panel's backing store and lays out the SwiftUI content once, invisibly, at
+    /// launch. Without this the first open takes ~130 ms (over the 100 ms budget); later opens ~15 ms.
+    func prewarm() {
+        guard state == .hidden, let screen = NSScreen.screens.first else { return }
+        panel.setFrame(
+            Self.drawerFrame(screenFrame: screen.frame, visibleFrame: screen.visibleFrame,
+                             heightFraction: AppSettings.drawerHeight()),
+            display: false
+        )
+        sheet.frame = Self.sheetFrame(in: panel.contentView!.bounds, visible: false)
+        sheet.subviews.first?.frame = sheet.bounds
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        panel.displayIfNeeded()
+        panel.orderOut(nil)
+        panel.alphaValue = 1
+    }
+
     func toggle() {
         isVisible ? hide() : show()
     }
@@ -67,8 +91,12 @@ final class DrawerController {
             return
         case .hidden:
             guard Date().timeIntervalSince(lastAutoHide) > Self.reopenDebounce else { return }
-            guard let screen = Self.screenUnderPointer() else { return }
-            let frame = Self.drawerFrame(screenFrame: screen.frame, visibleFrame: screen.visibleFrame)
+            guard let screen = Self.targetScreen() else { return }
+            let frame = Self.drawerFrame(
+                screenFrame: screen.frame,
+                visibleFrame: screen.visibleFrame,
+                heightFraction: AppSettings.drawerHeight()
+            )
             panel.setFrame(frame, display: false)
             sheet.frame = Self.sheetFrame(in: panel.contentView!.bounds, visible: false)
             sheet.subviews.first?.frame = sheet.bounds
@@ -76,9 +104,15 @@ final class DrawerController {
             break // reverse the running animation from where it is
         }
 
+        let started = ContinuousClock.now
+        let interval = Self.signposter.beginInterval("Open")
         state = .showing
         onShow?()
         panel.makeKeyAndOrderFront(nil)
+        panel.displayIfNeeded()
+        Self.signposter.endInterval("Open", interval)
+        let elapsed = started.duration(to: .now)
+        Self.logger.debug("Drawer first frame after \(elapsed.components.attoseconds / 1_000_000_000_000_000) ms")
         installMonitors()
         animate(visible: true) { [weak self] in
             guard let self, self.state == .showing else { return }
@@ -179,6 +213,12 @@ final class DrawerController {
     }
 
     // MARK: - Geometry
+
+    /// The screen the drawer opens on, per the "Open on" setting.
+    private static func targetScreen() -> NSScreen? {
+        if AppSettings.screenMode() == .main { return NSScreen.screens.first }
+        return screenUnderPointer()
+    }
 
     private static func screenUnderPointer() -> NSScreen? {
         let mouse = NSEvent.mouseLocation

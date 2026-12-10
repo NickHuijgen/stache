@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipStore = ClipStore()
     private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
     private var scratchpad: ScratchpadDocument?
+    private var settingsWindow: SettingsWindowController?
 
     /// Unit tests run hosted in the app; don't touch the real pasteboard, history or scratchpad files then.
     private var isRunningTests: Bool {
@@ -32,7 +33,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         drawer.onShow = { monitor.refreshAccess() }
         drawer.onHide = { Task { await scratchpad.save() } }
         drawerController = drawer
-        statusItemController = StatusItemController(onToggle: { drawer.toggle() })
+        let store = clipStore
+        let settings = SettingsWindowController(clearHistory: { store.clearHistory() })
+        settingsWindow = settings
+        let statusItem = StatusItemController(
+            onToggle: { drawer.toggle() },
+            onOpenSettings: {
+                drawer.hide()
+                settings.show()
+            }
+        )
+        statusItemController = statusItem
+        // Keep the menu bar icon in sync when "Pause capturing" changes in Settings.
+        NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { statusItem.updateIcon() }
+        }
 
         let edge = EdgeGestureMonitor(drawer: drawer)
         edge.start()
@@ -40,10 +57,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await clipStore.load() }
         monitor.refreshAccess()
+        drawer.prewarm()
+
+        // `open -a Stash --args --settings` opens Settings directly (handy for testing).
+        if CommandLine.arguments.contains("--settings") { settings.show() }
+        #if DEBUG
+        if let flag = CommandLine.arguments.firstIndex(of: "--snapshot-settings"),
+           CommandLine.arguments.indices.contains(flag + 1) {
+            let directory = URL(filePath: CommandLine.arguments[flag + 1])
+            Task { await settings.snapshotTabs(to: directory) }
+        }
+        #endif
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         guard !isRunningTests else { return }
+        if AppSettings.clearHistoryOnQuit() { clipStore.clearHistory() }
         clipStore.saveSynchronously()
         scratchpad?.saveSynchronously()
     }

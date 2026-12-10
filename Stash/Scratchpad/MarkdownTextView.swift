@@ -50,8 +50,32 @@ struct MarkdownTextView: NSViewRepresentable {
         let document: ScratchpadDocument
         weak var textView: StashTextView?
 
+        private var defaultsObserver: NSObjectProtocol?
+
         init(document: ScratchpadDocument) {
             self.document = document
+            super.init()
+            defaultsObserver = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.fontSizeMayHaveChanged() }
+            }
+        }
+
+        isolated deinit {
+            if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        }
+
+        /// Font size setting changed: restyle the whole document once (not per keystroke).
+        private func fontSizeMayHaveChanged() {
+            guard MarkdownTheme.reloadFontSize(), let textView, let storage = textView.textStorage else { return }
+            textView.typingAttributes = MarkdownTheme.baseAttributes
+            let all = NSRange(location: 0, length: storage.length)
+            storage.beginEditing()
+            for paragraph in MarkdownStyler.restylePlan(TextStorageLineSource(storage: storage), edited: all) {
+                MarkdownTheme.apply(paragraph, to: storage)
+            }
+            storage.endEditing()
         }
 
         /// Replaces the whole text (initial load, external change). Not undoable and not an "edit".

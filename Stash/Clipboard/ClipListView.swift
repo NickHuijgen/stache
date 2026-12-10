@@ -6,6 +6,7 @@ struct ClipListView: View {
     @Environment(ClipboardMonitor.self) private var monitor
     @Environment(\.closeDrawer) private var closeDrawer
 
+    @AppStorage(AppSettings.Key.capturePaused) private var capturePaused = false
     @State private var query = ""
     @State private var selection: Clip.ID?
     @FocusState private var searchFocused: Bool
@@ -27,6 +28,18 @@ struct ClipListView: View {
                     onCheckAgain: { monitor.refreshAccess() }
                 )
                 .padding(.horizontal, 10)
+                .padding(.bottom, 6)
+            }
+
+            if capturePaused {
+                HStack(spacing: 6) {
+                    Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
+                    Text("Capturing paused").font(.callout)
+                    Spacer()
+                    Button("Resume") { capturePaused = false }
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 12)
                 .padding(.bottom, 6)
             }
 

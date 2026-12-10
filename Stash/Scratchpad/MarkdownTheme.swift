@@ -12,12 +12,34 @@ extension NSAttributedString.Key {
 /// Turns `MarkdownStyler` spans into text attributes.
 @MainActor
 enum MarkdownTheme {
-    /// Becomes a setting in M4.
-    static let fontSize: CGFloat = 14
     private static let headingScale: [CGFloat] = [1.6, 1.35, 1.15]
 
-    static let baseFont = NSFont.systemFont(ofSize: fontSize)
-    static let monoFont = NSFont.monospacedSystemFont(ofSize: (fontSize * 0.93).rounded(), weight: .regular)
+    /// Font size from Settings. Fonts are cached and rebuilt only when the size changes,
+    /// so per-keystroke styling never creates fonts.
+    private(set) static var fontSize = CGFloat(AppSettings.scratchpadFontSize())
+    private(set) static var baseFont = NSFont.systemFont(ofSize: fontSize)
+    private(set) static var monoFont = makeMonoFont(fontSize)
+    private static var headingFonts = makeHeadingFonts(fontSize)
+
+    /// Re-reads the font size setting. Returns `true` if it changed (the caller then restyles).
+    @discardableResult
+    static func reloadFontSize() -> Bool {
+        let size = CGFloat(AppSettings.scratchpadFontSize())
+        guard size != fontSize else { return false }
+        fontSize = size
+        baseFont = NSFont.systemFont(ofSize: size)
+        monoFont = makeMonoFont(size)
+        headingFonts = makeHeadingFonts(size)
+        return true
+    }
+
+    private static func makeMonoFont(_ size: CGFloat) -> NSFont {
+        NSFont.monospacedSystemFont(ofSize: (size * 0.93).rounded(), weight: .regular)
+    }
+
+    private static func makeHeadingFonts(_ size: CGFloat) -> [NSFont] {
+        headingScale.map { NSFont.systemFont(ofSize: (size * $0).rounded(), weight: .bold) }
+    }
 
     static let paragraphStyle: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
@@ -50,8 +72,7 @@ enum MarkdownTheme {
     private static func apply(_ style: MarkdownStyler.Style, to r: NSRange, in storage: NSTextStorage) {
         switch style {
         case .heading(let level):
-            let scale = headingScale[min(max(level, 1), 3) - 1]
-            storage.addAttribute(.font, value: NSFont.systemFont(ofSize: (fontSize * scale).rounded(), weight: .bold), range: r)
+            storage.addAttribute(.font, value: headingFonts[min(max(level, 1), 3) - 1], range: r)
         case .bold:
             convert(r, in: storage, trait: .boldFontMask)
         case .italic:
