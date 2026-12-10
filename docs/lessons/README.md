@@ -9,3 +9,5 @@ Each lesson: what happened, why, what to do.
 | 002 | [Code signing with a free Personal Team](002-code-signing.md) | Signing | 2026-12-10 |
 | 003 | [CI runs on a self-hosted runner on the Mac](003-ci-self-hosted-runner.md) | CI | 2026-12-10 |
 | 004 | [Swift 6: main-actor constants as default arguments](004-swift6-default-arguments.md) | Swift | 2026-12-10 |
+| 005 | [Swift 6: NSEvent monitors and Swift Testing gotchas](005-swift6-nsevent-monitors.md) | Swift | 2026-12-10 |
+| 006 | [Test gestures from where the user actually is](006-test-gestures-where-users-start.md) | UX | 2026-12-10 |

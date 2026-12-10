@@ -1,6 +1,6 @@
 # 007: Drawer geometry: below the menu bar, capped width, 40% height
 
-- **Status:** Accepted, built in M0
+- **Status:** Partly superseded by 018 (width). Height and position still apply. Built in M0
 - **Area:** Feature
 
 ## Context
@@ -13,4 +13,4 @@ Frame = width `min(screen.width, 1100)`, centred on the screen; height `round(sc
 Hanging below the menu bar keeps the menu bar visible and usable. A pure function can be unit-tested without real screens.
 
 ## Consequences
-M1 will slide it in from this frame. Making the drawer height and maximum width configurable comes in M4 Settings.
+Since M1, the content slides in inside this frame (see 015). Making the drawer height and maximum width configurable comes in M4 Settings.

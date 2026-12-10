@@ -1,52 +1,217 @@
 import AppKit
 import SwiftUI
 
-/// Creates the drawer panel once and shows/hides it. Animation, gestures and
-/// the other closing behaviours arrive in M1.
+/// Owns the drawer panel: positioning, slide animation and the key/click closing behaviours.
+/// Swipe gestures (open and close) live in `EdgeGestureMonitor`.
+///
+/// The panel itself never moves while visible. The rounded material "sheet" slides
+/// inside the (transparent) panel, so the animation can't spill onto a screen
+/// stacked above this one.
 @MainActor
 final class DrawerController {
-    nonisolated static let maxWidth: CGFloat = 1100
     nonisolated static let heightFraction: CGFloat = 0.4
+    nonisolated static let cornerRadius: CGFloat = 14
+    nonisolated static let animationDuration: TimeInterval = 0.18
+    /// Ignore a "show" this soon after an automatic hide, so clicking the menu bar
+    /// icon while open (which may first resign key) doesn't reopen the drawer.
+    nonisolated static let reopenDebounce: TimeInterval = 0.3
 
-    private lazy var panel: DrawerPanel = {
-        let panel = DrawerPanel(contentRect: .zero)
-        panel.contentView = NSHostingView(rootView: DrawerView())
-        return panel
-    }()
+    private enum State { case hidden, showing, shown, hiding }
 
-    var isVisible: Bool { panel.isVisible }
+    private let panel: DrawerPanel
+    private let sheet: NSVisualEffectView
+    private var state: State = .hidden
+    private var lastAutoHide: Date = .distantPast
+
+    private var keyMonitor: Any?
+    private var clickOutsideMonitor: Any?
+
+    init() {
+        panel = DrawerPanel(contentRect: .zero)
+
+        let container = NSView()
+        container.wantsLayer = true
+        panel.contentView = container
+
+        sheet = NSVisualEffectView()
+        sheet.material = .popover
+        sheet.blendingMode = .behindWindow
+        sheet.state = .active
+        sheet.maskImage = Self.bottomRoundedMask(radius: Self.cornerRadius)
+        container.addSubview(sheet)
+
+        let host = NSHostingView(rootView: DrawerView())
+        host.autoresizingMask = [.width, .height]
+        sheet.addSubview(host)
+
+        panel.onResignKey = { [weak self] in self?.hide(automatic: true) }
+    }
+
+    var isVisible: Bool { state == .showing || state == .shown }
 
     func toggle() {
         isVisible ? hide() : show()
     }
 
     func show() {
-        guard let screen = Self.screenUnderPointer() else { return }
-        let frame = Self.drawerFrame(screenFrame: screen.frame, visibleFrame: screen.visibleFrame)
-        panel.setFrame(frame, display: false)
+        switch state {
+        case .shown, .showing:
+            return
+        case .hidden:
+            guard Date().timeIntervalSince(lastAutoHide) > Self.reopenDebounce else { return }
+            guard let screen = Self.screenUnderPointer() else { return }
+            let frame = Self.drawerFrame(screenFrame: screen.frame, visibleFrame: screen.visibleFrame)
+            panel.setFrame(frame, display: false)
+            sheet.frame = Self.sheetFrame(in: panel.contentView!.bounds, visible: false)
+            sheet.subviews.first?.frame = sheet.bounds
+        case .hiding:
+            break // reverse the running animation from where it is
+        }
+
+        state = .showing
         panel.makeKeyAndOrderFront(nil)
+        installMonitors()
+        animate(visible: true) { [weak self] in
+            guard let self, self.state == .showing else { return }
+            self.state = .shown
+            self.panel.invalidateShadow()
+        }
     }
 
-    func hide() {
-        panel.orderOut(nil)
+    /// - Parameter automatic: true when closing because focus went elsewhere.
+    func hide(automatic: Bool = false) {
+        guard isVisible else { return }
+        if automatic { lastAutoHide = Date() }
+        state = .hiding
+        removeMonitors()
+        animate(visible: false) { [weak self] in
+            guard let self, self.state == .hiding else { return }
+            self.panel.orderOut(nil)
+            self.state = .hidden
+        }
     }
+
+    // MARK: - Animation
+
+    private func animate(visible: Bool, completion: @escaping @MainActor () -> Void) {
+        let bounds = panel.contentView!.bounds
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
+        if reduceMotion {
+            sheet.frame = Self.sheetFrame(in: bounds, visible: true)
+            if visible && state == .showing && panel.alphaValue == 1 { panel.alphaValue = 0 }
+        } else {
+            panel.alphaValue = 1
+        }
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.animationDuration
+            context.timingFunction = CAMediaTimingFunction(name: visible ? .easeOut : .easeIn)
+            if reduceMotion {
+                panel.animator().alphaValue = visible ? 1 : 0
+            } else {
+                sheet.animator().frame = Self.sheetFrame(in: bounds, visible: visible)
+            }
+        } completionHandler: {
+            MainActor.assumeIsolated { completion() }
+        }
+    }
+
+    // MARK: - Closing behaviours
+
+    private func installMonitors() {
+        guard keyMonitor == nil else { return }
+
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // Return only a Bool from the isolated block: NSEvent is not Sendable.
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let self, event.window === self.panel, event.keyCode == 53 /* Esc */ else { return false }
+                self.hide()
+                return true
+            }
+            return consumed ? nil : event
+        }
+
+        // Global monitors only see clicks delivered to other apps, i.e. outside the drawer.
+        clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hide(automatic: true) }
+        }
+    }
+
+    private func removeMonitors() {
+        for monitor in [keyMonitor, clickOutsideMonitor].compactMap({ $0 }) {
+            NSEvent.removeMonitor(monitor)
+        }
+        keyMonitor = nil
+        clickOutsideMonitor = nil
+    }
+
+    /// Whether a swipe up starting at `point` (screen coordinates) should close the drawer:
+    /// the pointer is over the drawer and the content under it can't scroll further down
+    /// (otherwise the swipe belongs to that content). Swipes up at the top edge are handled
+    /// by `EdgeGestureMonitor` directly.
+    func acceptsCloseSwipe(_ event: NSEvent, at point: CGPoint) -> Bool {
+        guard isVisible, panel.frame.contains(point) else { return false }
+        if event.window === panel, Self.canScrollFurtherDown(at: event) { return false }
+        return true
+    }
+
+    private static func canScrollFurtherDown(at event: NSEvent) -> Bool {
+        guard let contentView = event.window?.contentView,
+              let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),
+              let scrollView = hit.enclosingScrollView,
+              let document = scrollView.documentView
+        else { return false }
+        let visible = scrollView.contentView.documentVisibleRect
+        let docHeight = document.frame.height
+        guard docHeight > visible.height + 1 else { return false }
+        return document.isFlipped ? visible.maxY < docHeight - 1 : visible.minY > 1
+    }
+
+    // MARK: - Geometry
 
     private static func screenUnderPointer() -> NSScreen? {
         let mouse = NSEvent.mouseLocation
-        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        return NSScreen.screens.first {
+            mouse.x >= $0.frame.minX && mouse.x <= $0.frame.maxX && mouse.y >= $0.frame.minY && mouse.y <= $0.frame.maxY
+        } ?? NSScreen.main
     }
 
-    /// Pure layout: full width up to `maxWidth`, centred, hanging from just below the menu bar.
+    /// Pure layout: the full width of the screen, hanging from just below the menu bar.
     nonisolated static func drawerFrame(
         screenFrame: NSRect,
         visibleFrame: NSRect,
-        maxWidth: CGFloat = maxWidth,
         heightFraction: CGFloat = heightFraction
     ) -> NSRect {
-        let width = min(screenFrame.width, maxWidth)
         let height = (screenFrame.height * heightFraction).rounded()
-        let x = (screenFrame.midX - width / 2).rounded()
         let top = visibleFrame.maxY
-        return NSRect(x: x, y: top - height, width: width, height: height)
+        return NSRect(x: screenFrame.minX, y: top - height, width: screenFrame.width, height: height)
+    }
+
+    /// Pure: the sheet fills the panel when visible and sits just above it when hidden.
+    nonisolated static func sheetFrame(in bounds: NSRect, visible: Bool) -> NSRect {
+        visible ? bounds : bounds.offsetBy(dx: 0, dy: bounds.height)
+    }
+
+    private static func bottomRoundedMask(radius: CGFloat) -> NSImage {
+        let edge = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: rect.minX, y: rect.maxY))
+            path.line(to: NSPoint(x: rect.minX, y: rect.minY + radius))
+            path.appendArc(withCenter: NSPoint(x: rect.minX + radius, y: rect.minY + radius),
+                           radius: radius, startAngle: 180, endAngle: 270)
+            path.line(to: NSPoint(x: rect.maxX - radius, y: rect.minY))
+            path.appendArc(withCenter: NSPoint(x: rect.maxX - radius, y: rect.minY + radius),
+                           radius: radius, startAngle: 270, endAngle: 360)
+            path.line(to: NSPoint(x: rect.maxX, y: rect.maxY))
+            path.close()
+            NSColor.black.setFill()
+            path.fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 }

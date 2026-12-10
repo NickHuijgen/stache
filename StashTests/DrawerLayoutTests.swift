@@ -3,20 +3,21 @@ import Testing
 @testable import Stash
 
 struct DrawerLayoutTests {
-    @Test func wideScreenIsCappedAndCentred() {
-        let screen = NSRect(x: 0, y: 0, width: 2000, height: 1000)
-        let visible = NSRect(x: 0, y: 0, width: 2000, height: 970)
+    @Test func spansTheFullScreenWidth() {
+        let screen = NSRect(x: 0, y: 0, width: 3008, height: 1692)
+        let visible = NSRect(x: 0, y: 0, width: 3008, height: 1662)
         let frame = DrawerController.drawerFrame(screenFrame: screen, visibleFrame: visible)
-        #expect(frame.width == 1100)
-        #expect(frame.midX == screen.midX)
-        #expect(frame.height == 400)
+        #expect(frame.minX == screen.minX)
+        #expect(frame.width == screen.width)
+        #expect(frame.height == (1692 * 0.4).rounded())
         #expect(frame.maxY == visible.maxY)
     }
 
-    @Test func narrowScreenUsesFullWidth() {
-        let screen = NSRect(x: -1024, y: 0, width: 1024, height: 768)
+    @Test func followsScreensWithNegativeOrigin() {
+        let screen = NSRect(x: -1024, y: 200, width: 1024, height: 768)
         let frame = DrawerController.drawerFrame(screenFrame: screen, visibleFrame: screen)
-        #expect(frame.width == 1024)
         #expect(frame.minX == -1024)
+        #expect(frame.width == 1024)
+        #expect(frame.maxY == screen.maxY)
     }
 }

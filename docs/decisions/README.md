@@ -13,7 +13,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 004 | [XcodeGen generates the Xcode project](004-xcodegen.md) | Tooling | Accepted (spec §2) |
 | 005 | [Menu bar agent app with a status item](005-agent-app-status-item.md) | Feature | Accepted (spec §3), built in M0 |
 | 006 | [Drawer is a non-activating NSPanel at status-bar level](006-drawer-nspanel.md) | Architecture | Accepted (spec §4.1), built in M0 |
-| 007 | [Drawer geometry: below the menu bar, capped width, 40% height](007-drawer-geometry.md) | Feature | Accepted, built in M0 |
+| 007 | [Drawer geometry: below the menu bar, capped width, 40% height](007-drawer-geometry.md) | Feature | Partly superseded by 018 |
 | 008 | [Clipboard: poll changeCount, store as one JSON file](008-clipboard-polling-json.md) | Architecture | Accepted (spec §5), M2 |
 | 009 | [Choosing a clip copies it; the user presses ⌘V](009-manual-paste.md) | Feature | Accepted (spec §5.4) |
 | 010 | [Scratchpad: NSTextView (TextKit 2) with a hand-written incremental markdown styler](010-scratchpad-textkit2-styler.md) | Architecture | Accepted (spec §6), M3 |
@@ -21,3 +21,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 012 | [Apple Development signing, team ID in a git-ignored xcconfig](012-signing-local-xcconfig.md) | Tooling | Accepted 2026-12-10 |
 | 013 | [Bundle IDs and test framework](013-bundle-ids-and-tests.md) | Tooling | Accepted 2026-12-10 |
 | 014 | [Workflow: one milestone per branch and PR; docs for lessons and decisions](014-workflow-milestones.md) | Process | Accepted 2026-12-10 |
+| 015 | [The drawer content slides inside a panel that stays still](015-drawer-slide-inside-panel.md) | Architecture | Accepted 2026-12-10 (M1) |
+| 016 | [Top-edge gesture detection rules](016-edge-gesture-detection.md) | Feature | Accepted 2026-12-10 (M1) |
+| 017 | [Drawer closing rules](017-drawer-closing-rules.md) | Feature | Accepted 2026-12-10 (M1) |
+| 018 | [Drawer spans the full screen width](018-drawer-full-width.md) | Feature | Accepted 2026-12-10 (M1) |
