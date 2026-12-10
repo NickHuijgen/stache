@@ -10,6 +10,8 @@ protocol PasteboardReading: AnyObject {
     var typeIdentifiers: [String] { get }
     func readString() -> String?
     func readRTF() -> Data?
+    /// Raw data for a type identifier (used for images).
+    func readData(forType type: String) -> Data?
 }
 
 extension NSPasteboard: PasteboardReading {
@@ -24,6 +26,10 @@ extension NSPasteboard: PasteboardReading {
 
     func readRTF() -> Data? {
         data(forType: .rtf)
+    }
+
+    func readData(forType type: String) -> Data? {
+        data(forType: NSPasteboard.PasteboardType(type))
     }
 }
 

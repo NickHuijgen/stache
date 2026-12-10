@@ -1,6 +1,6 @@
 # 008: Clipboard: poll changeCount, store as one JSON file
 
-- **Status:** Accepted (spec §5), M2
+- **Status:** Accepted (spec §5), M2. Text-only capture extended to images by 033.
 - **Area:** Architecture
 
 ## Context

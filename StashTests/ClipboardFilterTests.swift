@@ -23,11 +23,28 @@ final class FakePasteboard: PasteboardReading {
         return rtf
     }
 
+    var data: [String: Data] = [:]
+
+    func readData(forType type: String) -> Data? {
+        contentReads += 1
+        return data[type]
+    }
+
+    /// Simulates another app copying an image (no text).
+    func copyImage(_ imageData: Data, type: String = ClipboardFilter.pngType, extraTypes: [String] = []) {
+        changeCount += 1
+        string = nil
+        rtf = nil
+        data = [type: imageData]
+        typeIdentifiers = [type] + extraTypes
+    }
+
     /// Simulates another app copying.
     func copy(_ text: String?, rtf: Data? = nil, extraTypes: [String] = []) {
         changeCount += 1
         string = text
         self.rtf = rtf
+        data = [:]
         var types: [String] = []
         if text != nil { types.append(ClipboardFilter.plainTextType) }
         if rtf != nil { types.append(ClipboardFilter.rtfType) }
@@ -148,7 +165,8 @@ struct ClipboardFilterTests {
     @Test func skipsNonTextContent() {
         let pasteboard = FakePasteboard()
         let (monitor, store) = makeMonitor(pasteboard)
-        pasteboard.copy(nil, extraTypes: ["public.png"])
+        // Neither text nor an image type (images are covered in ClipImageTests).
+        pasteboard.copy(nil, extraTypes: ["com.adobe.pdf"])
         let decision = monitor.checkForChanges()
         #expect(decision == .skip(.noText))
         #expect(store.clips.isEmpty)

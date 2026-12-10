@@ -14,6 +14,10 @@ enum ClipboardFilter {
     static let internalType = "app.stash.internal"
     static let plainTextType = "public.utf8-plain-text"
     static let rtfType = "public.rtf"
+    static let pngType = "public.png"
+    static let tiffType = "public.tiff"
+    /// Copying files in Finder also puts their icon on the pasteboard as an image: not an image clip.
+    static let fileURLType = "public.file-url"
 
     enum SkipReason: Equatable, Sendable {
         case privacyMarker
@@ -23,10 +27,15 @@ enum ClipboardFilter {
         case emptyText
         /// Capturing is paused in Settings or the menu.
         case paused
+        /// Files (Finder copies) and other content that is neither text nor a readable image.
+        case unsupported
+        /// Image data bigger than `ImageFileStore.maxImageBytes`.
+        case imageTooLarge
     }
 
     enum Decision: Equatable, Sendable {
         case capture(plain: String, rtf: Data?)
+        case captureImage(Data)
         case skip(SkipReason)
     }
 
@@ -35,7 +44,9 @@ enum ClipboardFilter {
         frontmostBundleID: String?,
         excludedBundleIDs: Set<String>,
         readPlain: () -> String?,
-        readRTF: () -> Data?
+        readRTF: () -> Data?,
+        readData: (String) -> Data? = { _ in nil },
+        maxImageBytes: Int = ImageFileStore.maxImageBytes
     ) -> Decision {
         let typeSet = Set(types)
         if !typeSet.isDisjoint(with: markerTypes) { return .skip(.privacyMarker) }
@@ -44,7 +55,17 @@ enum ClipboardFilter {
 
         let hasPlain = typeSet.contains(plainTextType)
         let hasRTF = typeSet.contains(rtfType)
-        guard hasPlain || hasRTF else { return .skip(.noText) }
+        guard hasPlain || hasRTF else {
+            // No text: maybe an image (decision 033). Text always wins when both are present.
+            if typeSet.contains(fileURLType) { return .skip(.unsupported) }
+            guard let imageType = [pngType, tiffType].first(where: typeSet.contains) else {
+                return .skip(.noText)
+            }
+            // NSPasteboard has no cheap size query, so the size check happens after reading.
+            guard let data = readData(imageType), !data.isEmpty else { return .skip(.unsupported) }
+            guard data.count <= maxImageBytes else { return .skip(.imageTooLarge) }
+            return .captureImage(data)
+        }
 
         guard let plain = readPlain() else { return .skip(.noText) }
         guard !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .skip(.emptyText) }

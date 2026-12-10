@@ -93,7 +93,7 @@ struct ClipListView: View {
         VStack(spacing: 6) {
             Image(systemName: query.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
                 .font(.title2)
-            Text(query.isEmpty ? "Copied text shows up here" : "No matches")
+            Text(query.isEmpty ? "Copied text and images show up here" : "No matches")
                 .font(.callout)
         }
         .foregroundStyle(.secondary)
@@ -173,9 +173,11 @@ struct ClipListView: View {
                 clip: clip,
                 isSelected: clip.id == selection,
                 now: now,
-                onSelect: { _ in editSession.begin(clip.id) },
+                onSelect: { _ in if !clip.isImage { editSession.begin(clip.id) } },
                 onTogglePin: { store.togglePin(clip.id) },
-                onDelete: { store.delete(clip.id) }
+                onDelete: { store.delete(clip.id) },
+                imageURL: store.imageURL(for: clip),
+                imageHeight: 140
             )
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.45)))
         }
@@ -189,7 +191,8 @@ struct ClipListView: View {
                 now: now,
                 onSelect: { plainOnly in select(clip, plainOnly: plainOnly) },
                 onTogglePin: { store.togglePin(clip.id) },
-                onDelete: { store.delete(clip.id) }
+                onDelete: { store.delete(clip.id) },
+                imageURL: store.imageURL(for: clip)
             )
             .id(clip.id)
         }
@@ -199,17 +202,20 @@ struct ClipListView: View {
 
     /// Click: put the clip on the clipboard, make it current and open it for editing.
     /// The drawer stays open (decision 032).
+    /// Images are copied and made current, but have no editor (decision 033).
     private func select(_ clip: Clip, plainOnly: Bool) {
-        ClipboardWriter.copy(clip, plainOnly: plainOnly)
+        // Finish a running edit first, so its pending text can't overwrite this copy afterwards.
+        editSession.end()
+        ClipboardWriter.copy(clip, plainOnly: plainOnly, images: store.images)
         monitor.didWrite(clipID: clip.id)
         selection = nil
-        editSession.begin(clip.id)
+        if !clip.isImage { editSession.begin(clip.id) }
     }
 
     /// Return / ⌘1–9: copy and close, for pasting straight away.
     private func copy(_ clip: Clip, plainOnly: Bool) {
         editSession.end()
-        ClipboardWriter.copy(clip, plainOnly: plainOnly)
+        ClipboardWriter.copy(clip, plainOnly: plainOnly, images: store.images)
         monitor.didWrite(clipID: clip.id)
         closeDrawer()
     }

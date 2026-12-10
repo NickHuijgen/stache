@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var drawerController: DrawerController?
     private var statusItemController: StatusItemController?
     private var edgeGestureMonitor: EdgeGestureMonitor?
-    private let clipStore = ClipStore()
+    private let clipStore = ClipStore(images: ImageFileStore(directory: ImageFileStore.defaultDirectory))
     private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
     private var scratchpad: ScratchpadDocument?
     private var settingsWindow: SettingsWindowController?

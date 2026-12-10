@@ -1,13 +1,22 @@
 import Foundation
 
-/// One clipboard history entry (SPEC §5.3).
+/// One clipboard history entry (SPEC §5.3): text, or an image (decision 033).
+///
+/// Image fields are optional so history files written before images existed still decode.
 struct Clip: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
+    /// Text content. Empty for image clips.
     var plain: String
     var rtf: Data?
     var sourceAppBundleID: String?
     var createdAt: Date
     var pinned: Bool
+    /// File name of the stored PNG inside the images folder (image clips only).
+    var imageFile: String?
+    var imageWidth: Int?
+    var imageHeight: Int?
+    /// SHA-256 of the copied image data, for dedupe.
+    var imageHash: String?
 
     init(
         id: UUID = UUID(),
@@ -15,7 +24,11 @@ struct Clip: Codable, Identifiable, Equatable, Sendable {
         rtf: Data? = nil,
         sourceAppBundleID: String? = nil,
         createdAt: Date = Date(),
-        pinned: Bool = false
+        pinned: Bool = false,
+        imageFile: String? = nil,
+        imageWidth: Int? = nil,
+        imageHeight: Int? = nil,
+        imageHash: String? = nil
     ) {
         self.id = id
         self.plain = plain
@@ -23,10 +36,28 @@ struct Clip: Codable, Identifiable, Equatable, Sendable {
         self.sourceAppBundleID = sourceAppBundleID
         self.createdAt = createdAt
         self.pinned = pinned
+        self.imageFile = imageFile
+        self.imageWidth = imageWidth
+        self.imageHeight = imageHeight
+        self.imageHash = imageHash
     }
 }
 
 extension Clip {
+    var isImage: Bool { imageFile != nil }
+
+    /// What makes two clips "the same" for dedupe: the image content, or the plain text.
+    var dedupeKey: String {
+        if let imageHash { return "image:" + imageHash }
+        return "text:" + plain
+    }
+
+    /// "1280×720", or nil for text.
+    var imageSizeText: String? {
+        guard let imageWidth, let imageHeight else { return nil }
+        return "\(imageWidth)×\(imageHeight)"
+    }
+
     /// Cheap heuristic for showing a row in a monospaced font.
     var looksLikeCode: Bool { Self.looksLikeCode(plain) }
 

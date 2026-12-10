@@ -3,8 +3,18 @@ import AppKit
 /// Writes a clip back to the general pasteboard (SPEC §5.4).
 @MainActor
 enum ClipboardWriter {
-    /// - Parameter plainOnly: ⌥-click / ⌥-Return: write only `.string` (no RTF).
-    static func copy(_ clip: Clip, plainOnly: Bool, to pasteboard: NSPasteboard = .general) {
+    /// - Parameter plainOnly: ⌥-click / ⌥-Return: write only `.string` (no RTF). Ignored for images.
+    /// - Parameter images: where image clips' files live (needed to copy an image clip).
+    static func copy(
+        _ clip: Clip,
+        plainOnly: Bool,
+        images: ImageFileStore? = nil,
+        to pasteboard: NSPasteboard = .general
+    ) {
+        if let fileName = clip.imageFile {
+            copyImage(fileName, images: images, to: pasteboard)
+            return
+        }
         var types: [NSPasteboard.PasteboardType] = [.string, .stashInternal]
         let rtf = plainOnly ? nil : clip.rtf
         if rtf != nil { types.insert(.rtf, at: 0) }
@@ -12,6 +22,15 @@ enum ClipboardWriter {
         pasteboard.declareTypes(types, owner: nil)
         if let rtf { pasteboard.setData(rtf, forType: .rtf) }
         pasteboard.setString(clip.plain, forType: .string)
+        pasteboard.setData(Data(), forType: .stashInternal)
+    }
+
+    /// Image clips go back as PNG only (decision 033): every current macOS app reads PNG, and an
+    /// eager TIFF copy of a large screenshot would cost tens of MB.
+    private static func copyImage(_ fileName: String, images: ImageFileStore?, to pasteboard: NSPasteboard) {
+        guard let png = images?.readPNG(fileName) else { return }
+        pasteboard.declareTypes([.png, .stashInternal], owner: nil)
+        pasteboard.setData(png, forType: .png)
         pasteboard.setData(Data(), forType: .stashInternal)
     }
 

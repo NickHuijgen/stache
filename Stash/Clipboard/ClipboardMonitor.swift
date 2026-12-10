@@ -160,16 +160,46 @@ final class ClipboardMonitor {
             frontmostBundleID: source,
             excludedBundleIDs: excludedBundleIDs(),
             readPlain: { pasteboard.readString() },
-            readRTF: { pasteboard.readRTF() }
+            readRTF: { pasteboard.readRTF() },
+            // Image data is only read when images are enabled and every skip rule passed.
+            readData: { [store] type in store.images == nil ? nil : pasteboard.readData(forType: type) }
         )
-        if case let .capture(plain, rtf) = decision {
+        switch decision {
+        case let .capture(plain, rtf):
             let clip = store.add(plain: plain, rtf: rtf, sourceAppBundleID: source)
             store.setCurrent(clip.id)
-        } else if decision != .skip(.ownWrite) {
+        case let .captureImage(data):
+            // Stored off the main actor; until then nothing is "current".
+            store.setCurrent(nil)
+            captureImage(data, source: source, changeCount: count)
+        case .skip(.ownWrite):
+            break
+        case .skip:
             // The clipboard now holds something Stash didn't store (password, excluded app, ...).
             store.setCurrent(nil)
         }
         rememberCurrent()
         return decision
+    }
+
+    // MARK: - Images
+
+    @ObservationIgnored private var imageTask: Task<Void, Never>?
+
+    private func captureImage(_ data: Data, source: String?, changeCount: Int) {
+        let previous = imageTask
+        imageTask = Task { [weak self, store] in
+            await previous?.value
+            guard let clip = await store.addImage(data, sourceAppBundleID: source) else { return }
+            // Only current if nothing else was copied while the image was being stored.
+            guard let self, self.pasteboard.changeCount == changeCount else { return }
+            store.setCurrent(clip.id)
+            self.rememberCurrent()
+        }
+    }
+
+    /// Waits until captured images are stored (tests).
+    func settleImageCapture() async {
+        await imageTask?.value
     }
 }

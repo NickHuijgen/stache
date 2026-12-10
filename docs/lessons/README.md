@@ -20,3 +20,4 @@ Each lesson: what happened, why, what to do.
 | 014 | [Measuring the §7 performance budgets](014-measuring-budgets.md) | Performance | 2026-12-10 |
 | 015 | [Settings window sizing, checking UI without Screen Recording, and keeping system state in sync](015-settings-window-layout.md) | SwiftUI / AppKit | 2026-12-10 |
 | 016 | [Bringing an agent app's window to the front](016-agent-app-window-to-front.md) | macOS API | 2026-12-10 |
+| 017 | [Swift Testing: rethrowing calls inside `#expect`](017-swift-testing-rethrows-in-expect.md) | Swift | 2026-12-10 |

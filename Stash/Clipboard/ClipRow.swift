@@ -10,6 +10,9 @@ struct ClipRow: View {
     let onSelect: (_ plainOnly: Bool) -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    /// Image clips only: the PNG to show and the thumbnail height (bigger in the Current card).
+    var imageURL: URL? = nil
+    var imageHeight: CGFloat = 56
 
     @State private var hovering = false
 
@@ -18,11 +21,21 @@ struct ClipRow: View {
             AppIcon(bundleID: clip.sourceAppBundleID)
                 .padding(.top, 1)
 
-            Text(Self.preview(of: clip.plain))
-                .font(clip.looksLikeCode ? .system(.body, design: .monospaced) : .body)
-                .lineLimit(3)
-                .truncationMode(.tail)
+            if clip.isImage {
+                VStack(alignment: .leading, spacing: 4) {
+                    ClipThumbnail(url: imageURL, height: imageHeight)
+                    Text(["Image", clip.imageSizeText].compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(Self.preview(of: clip.plain))
+                    .font(clip.looksLikeCode ? .system(.body, design: .monospaced) : .body)
+                    .lineLimit(3)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             if hovering || isSelected {
                 actions
@@ -46,7 +59,8 @@ struct ClipRow: View {
             onSelect(NSEvent.modifierFlags.contains(.option))
         }
         .onHover { hovering = $0 }
-        .help("Click to copy and edit · ⌥-click: plain text · Return: copy and close")
+        .help(clip.isImage ? "Click to copy · Return: copy and close"
+              : "Click to copy and edit · ⌥-click: plain text · Return: copy and close")
     }
 
     private var actions: some View {

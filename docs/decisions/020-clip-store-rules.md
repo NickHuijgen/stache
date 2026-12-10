@@ -1,6 +1,6 @@
 # 020: Clip store rules (order, caps, dedupe, persistence)
 
-- **Status:** Accepted 2026-12-10 (M2)
+- **Status:** Accepted 2026-12-10 (M2). Dedupe and file cleanup for image clips: see 033.
 - **Area:** Architecture
 
 ## Context
