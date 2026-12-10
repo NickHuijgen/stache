@@ -6,7 +6,7 @@
 
 **What to do.** CI uses a self-hosted runner on the dev Mac, which already has Xcode 27 and the macOS 27 SDK.
 - The runner lives in `~/actions-runner-stash` (outside the repo), is registered to `NickHuijgen/stash` only, and has the label `stash-mac`.
-- **It only runs when started.** Before opening or updating a PR:
+- **It only runs when started, and it stops when the Claude Code session that started it ends.** The user won't remember to start it, so the agent checks before every push/PR (`pgrep -f Runner.Listener`) and starts it in the background if needed (rule in CLAUDE.md → Workflow):
   ```
   ~/actions-runner-stash/run.sh
   ```

@@ -16,11 +16,12 @@ Stash is a lightweight native macOS menu-bar app: a drawer that slides down from
 - Build: `xcodebuild -scheme Stash -configuration Debug build`
 - Test: `xcodebuild -scheme Stash test`
 - Install locally: `make install` (copies the Release build to /Applications)
-- Start the CI runner (self-hosted, needed for PR checks): `~/actions-runner-stash/run.sh`
+- CI runner (self-hosted on this Mac): `~/actions-runner-stash/run.sh`. See the workflow rule below.
 
 ## Workflow
 - Work one milestone (SPEC §11) per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
+- **Before pushing a branch or opening a PR, make sure the CI runner is running.** The user will not start it themselves. Check with `pgrep -f Runner.Listener`; if nothing is printed, start `~/actions-runner-stash/run.sh` as a background command (it keeps running until the session ends). Without it, PR checks sit in "queued" forever. Details: `docs/lessons/003-ci-self-hosted-runner.md`.
 - If a spec decision turns out to be impractical (e.g. an API behaves differently on macOS 27), stop and explain the trade-off instead of silently changing behaviour.
 
 ## Lessons
