@@ -223,7 +223,7 @@ struct ScratchpadSettings: View {
         SettingsPane {
             SettingsSection(
                 title: "Text",
-                footer: "Saved as ~/Library/Application Support/Stache/scratchpad.md"
+                footer: "Each note is a markdown file in ~/Library/Application Support/Stache/Notes"
             ) {
                 SettingsRow(label: "Font size") {
                     ValueSlider(value: $fontSize, range: AppSettings.fontSizeRange, step: 1) {

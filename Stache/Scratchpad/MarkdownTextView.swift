@@ -3,11 +3,13 @@ import SwiftUI
 
 /// `NSTextView` (TextKit 2) with live markdown styling, wrapped for SwiftUI.
 /// SwiftUI's `TextEditor` can't do incremental attribute styling, hence AppKit (decision 010).
+/// One text view shows whichever note is open: `NotesLibrary` swaps documents through
+/// the coordinator (`NoteEditor`), so switching notes doesn't rebuild the view (decision 036).
 struct MarkdownTextView: NSViewRepresentable {
-    let document: ScratchpadDocument
+    let library: NotesLibrary
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(document: document)
+        Coordinator(library: library)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -25,10 +27,7 @@ struct MarkdownTextView: NSViewRepresentable {
         coordinator.textView = textView
         textView.delegate = coordinator
         textView.textStorage?.delegate = coordinator
-        coordinator.replaceAll(with: document.currentText)
-
-        document.textSource = { [weak textView] in textView?.string }
-        document.onExternalChange = { [weak coordinator] text in coordinator?.replaceAll(with: text) }
+        library.attach(coordinator)
 
         let scrollView = NSScrollView()
         scrollView.documentView = textView
@@ -41,19 +40,25 @@ struct MarkdownTextView: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {}
 
+    static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+        coordinator.detachDocument()
+    }
+
     // MARK: - Coordinator
 
     @MainActor
     // The text view's storage is only edited on the main thread, so the delegate callback
     // arrives there; @preconcurrency checks that at runtime instead of at compile time.
-    final class Coordinator: NSObject, NSTextViewDelegate, @preconcurrency NSTextStorageDelegate {
-        let document: ScratchpadDocument
+    final class Coordinator: NSObject, NSTextViewDelegate, @preconcurrency NSTextStorageDelegate, NoteEditor {
+        let library: NotesLibrary
         weak var textView: StacheTextView?
+        /// The note shown right now.
+        private(set) var document: ScratchpadDocument?
 
         private var defaultsObserver: NSObjectProtocol?
 
-        init(document: ScratchpadDocument) {
-            self.document = document
+        init(library: NotesLibrary) {
+            self.library = library
             super.init()
             defaultsObserver = NotificationCenter.default.addObserver(
                 forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -78,7 +83,7 @@ struct MarkdownTextView: NSViewRepresentable {
             storage.endEditing()
         }
 
-        /// Replaces the whole text (initial load, external change). Not undoable and not an "edit".
+        /// Replaces the whole text (switching notes, external change). Not undoable and not an "edit".
         func replaceAll(with text: String) {
             guard let textView, let storage = textView.textStorage, storage.string != text else { return }
             let selection = textView.selectedRange()
@@ -86,6 +91,42 @@ struct MarkdownTextView: NSViewRepresentable {
             let location = min(selection.location, storage.length)
             textView.setSelectedRange(NSRange(location: location, length: 0))
             textView.undoManager?.removeAllActions(withTarget: storage)
+            library.activeTextChanged(preview: NoteSummary.preview(of: storage.mutableString))
+        }
+
+        // MARK: NoteEditor
+
+        func show(_ document: ScratchpadDocument, selection: NSRange?) {
+            guard let textView, document !== self.document else { return }
+            detachDocument()
+            self.document = document
+            // Load the text before connecting: once connected, `currentText` reads the view.
+            replaceAll(with: document.currentText)
+            document.textSource = { [weak textView] in textView?.string }
+            document.onExternalChange = { [weak self] text in self?.replaceAll(with: text) }
+            // Each note keeps its own cursor; undo history doesn't cross notes.
+            let length = (textView.string as NSString).length
+            let wanted = selection ?? NSRange(location: 0, length: 0)
+            let location = min(wanted.location, length)
+            let range = NSRange(location: location, length: min(wanted.length, length - location))
+            textView.setSelectedRange(range)
+            textView.scrollRangeToVisible(range)
+            textView.undoManager?.removeAllActions()
+        }
+
+        /// Hands the shown note its final text (it saves if it has unsaved edits).
+        func detachDocument() {
+            guard let document else { return }
+            document.detach(finalText: textView?.string ?? document.currentText)
+            self.document = nil
+        }
+
+        var selectedRange: NSRange { textView?.selectedRange() ?? NSRange(location: 0, length: 0) }
+
+        func focus() {
+            guard let textView, let window = textView.window else { return }
+            window.makeFirstResponder(textView)
+            textView.scrollRangeToVisible(textView.selectedRange())
         }
 
         // MARK: NSTextStorageDelegate
@@ -108,7 +149,10 @@ struct MarkdownTextView: NSViewRepresentable {
         // MARK: NSTextViewDelegate
 
         func textDidChange(_ notification: Notification) {
-            document.noteEdited()
+            document?.noteEdited()
+            if let storage = textView?.textStorage {
+                library.activeTextChanged(preview: NoteSummary.preview(of: storage.mutableString))
+            }
         }
 
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {

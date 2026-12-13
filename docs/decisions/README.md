@@ -29,7 +29,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 020 | [Clip store rules (order, caps, dedupe, persistence)](020-clip-store-rules.md) | Architecture | Accepted 2026-12-10 (M2) |
 | 021 | [Copy-back and skipping Stache's own writes](021-copy-back-and-own-writes.md) | Feature | Accepted 2026-12-10 (M2) |
 | 022 | [Clip list keyboard handling lives on the search field](022-clip-list-keyboard-focus.md) | Feature | Accepted 2026-12-10 (M2) |
-| 025 | [Scratchpad persistence: who owns the text, when it saves, who wins a conflict](025-scratchpad-persistence.md) | Architecture | Accepted 2026-12-10 (M3) |
+| 025 | [Scratchpad persistence: who owns the text, when it saves, who wins a conflict](025-scratchpad-persistence.md) | Architecture | Accepted 2026-12-10 (M3); file location superseded by 036 |
 | 026 | [Incremental markdown styling with a stored fence state](026-incremental-markdown-styling.md) | Architecture | Accepted 2026-12-10 (M3) |
 | 027 | [Scratchpad text view: shortcuts, plain text, substitutions, focus](027-scratchpad-text-view-behaviour.md) | Feature | Accepted 2026-12-10 (M3) |
 | 028 | [List editing, checkboxes and links](028-list-editing-checkboxes-links.md) | Feature | Accepted 2026-12-10 (M3) |
@@ -40,3 +40,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 033 | [Images in the clipboard history](033-clipboard-images.md) | Feature / Architecture | Accepted 2026-12-10 |
 | 034 | [Rename the app to Stache](034-rename-to-stache.md) | Product / Tooling | Accepted 2026-12-13 |
 | 035 | [Image thumbnails: bounded size, click to expand](035-image-thumbnail-size-and-expand.md) | Feature | Accepted 2026-12-13 |
+| 036 | [Multiple notes with a collapsible sidebar](036-notes-sidebar.md) | Feature / Architecture | Accepted 2026-12-13 |

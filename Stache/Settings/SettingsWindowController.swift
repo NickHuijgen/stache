@@ -60,7 +60,7 @@ final class SettingsWindowController {
 
         addPane(to: tabs, title: "General", symbol: "gearshape", GeneralSettings())
         addPane(to: tabs, title: "Clipboard", symbol: "doc.on.clipboard", ClipboardSettings(clearHistory: clearHistory))
-        addPane(to: tabs, title: "Scratchpad", symbol: "square.and.pencil", ScratchpadSettings())
+        addPane(to: tabs, title: "Notes", symbol: "square.and.pencil", ScratchpadSettings())
 
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]

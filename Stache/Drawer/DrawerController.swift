@@ -38,6 +38,10 @@ final class DrawerController {
     /// Called when the drawer starts closing (e.g. to save the scratchpad).
     var onHide: (@MainActor () -> Void)?
 
+    /// Sees every key press in the drawer before its views do (e.g. note shortcuts).
+    /// Return `true` to consume the event.
+    var onKeyDown: (@MainActor (NSEvent) -> Bool)?
+
     /// - Parameter content: the drawer's SwiftUI content. It receives `\.closeDrawer` in its environment.
     init(content: some View) {
         panel = DrawerPanel(contentRect: .zero)
@@ -169,9 +173,12 @@ final class DrawerController {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             // Return only a Bool from the isolated block: NSEvent is not Sendable.
             let consumed = MainActor.assumeIsolated { () -> Bool in
-                guard let self, event.window === self.panel, event.keyCode == 53 /* Esc */ else { return false }
-                self.hide()
-                return true
+                guard let self, event.window === self.panel else { return false }
+                if event.keyCode == 53 /* Esc */ {
+                    self.hide()
+                    return true
+                }
+                return self.onKeyDown?(event) ?? false
             }
             return consumed ? nil : event
         }

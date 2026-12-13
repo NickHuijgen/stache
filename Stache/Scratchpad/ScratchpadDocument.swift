@@ -1,15 +1,16 @@
 import Foundation
 import Observation
 
-/// The scratchpad's content and its persistence.
+/// One note's content and its persistence (`NotesLibrary` owns the open one).
 ///
-/// Source of truth is a plain markdown file. While the drawer has a text view, that view
+/// Source of truth is a plain markdown file. While the editor shows this note, the text view
 /// holds the live text; the document only gets a cheap "edited" ping per keystroke and pulls
 /// the full text when it saves (debounced), so typing never does whole-document work here.
 @MainActor
 @Observable
 final class ScratchpadDocument {
-    nonisolated static var defaultURL: URL {
+    /// Where the single scratchpad lived before notes (decision 036). Moved into the notes folder on first launch.
+    nonisolated static var legacyURL: URL {
         URL.applicationSupportDirectory
             .appending(path: "Stache", directoryHint: .isDirectory)
             .appending(path: "scratchpad.md", directoryHint: .notDirectory)
@@ -25,6 +26,8 @@ final class ScratchpadDocument {
     @ObservationIgnored var textSource: (@MainActor () -> String?)?
     /// Provided by the text view: replace the shown text after an external change on disk.
     @ObservationIgnored var onExternalChange: (@MainActor (String) -> Void)?
+    /// Called after each successful save with the saved text.
+    @ObservationIgnored var onSaved: (@MainActor (String) -> Void)?
 
     @ObservationIgnored private(set) var isDirty = false
     @ObservationIgnored private var text = ""
@@ -33,8 +36,10 @@ final class ScratchpadDocument {
     @ObservationIgnored private let file: ScratchpadFile
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var watcher: FileWatcher?
+    /// Set once the note is deleted: nothing is saved after that.
+    @ObservationIgnored private(set) var isDiscarded = false
 
-    init(fileURL: URL = ScratchpadDocument.defaultURL) {
+    init(fileURL: URL) {
         self.fileURL = fileURL
         file = ScratchpadFile(url: fileURL)
     }
@@ -51,14 +56,30 @@ final class ScratchpadDocument {
             lastError = nil
             onExternalChange?(loaded)
         } catch {
-            lastError = "Couldn't read scratchpad: \(error.localizedDescription)"
+            lastError = "Couldn't read note: \(error.localizedDescription)"
         }
         if watch { startWatching() }
     }
 
+    /// Stops watching the file. A pending save still happens.
     func stop() {
         watcher = nil
+    }
+
+    /// The editor stops showing this note: keep its final text and save it if it has unsaved edits.
+    func detach(finalText: String) {
+        textSource = nil
+        onExternalChange = nil
+        text = finalText
+        if isDirty { Task { await save() } }
+    }
+
+    /// The note was deleted: drop unsaved edits and never write the file again.
+    func discard() {
+        isDiscarded = true
+        isDirty = false
         saveTask?.cancel()
+        stop()
     }
 
     /// Called by the text view on every edit. Cheap: marks dirty and restarts the debounce.
@@ -76,7 +97,7 @@ final class ScratchpadDocument {
     /// Saves now if there are unsaved edits (file I/O happens off the main actor).
     func save() async {
         saveTask?.cancel()
-        guard isDirty else { return }
+        guard isDirty, !isDiscarded else { return }
         let snapshot = currentText
         text = snapshot
         isDirty = false
@@ -84,24 +105,26 @@ final class ScratchpadDocument {
             try await file.write(snapshot)
             diskText = snapshot
             lastError = nil
+            onSaved?(snapshot)
         } catch {
             isDirty = true
-            lastError = "Couldn't save scratchpad: \(error.localizedDescription)"
+            lastError = "Couldn't save note: \(error.localizedDescription)"
         }
     }
 
     /// Blocking save for app quit, where an async save would not finish in time.
     func saveSynchronously() {
         saveTask?.cancel()
-        guard isDirty else { return }
+        guard isDirty, !isDiscarded else { return }
         let snapshot = currentText
         do {
             try ScratchpadFile.writeBlocking(snapshot, to: fileURL)
             text = snapshot
             diskText = snapshot
             isDirty = false
+            onSaved?(snapshot)
         } catch {
-            lastError = "Couldn't save scratchpad: \(error.localizedDescription)"
+            lastError = "Couldn't save note: \(error.localizedDescription)"
         }
     }
 
@@ -112,7 +135,7 @@ final class ScratchpadDocument {
     /// - A missing file (`nil`) is ignored; the next save recreates it.
     func handleDiskContents(_ contents: String?) {
         guard let contents else { return }
-        if contents == diskText { return }
+        if contents == diskText || isDiscarded { return }
         if contents == currentText {
             diskText = contents
             return

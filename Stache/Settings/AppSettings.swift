@@ -10,6 +10,7 @@ enum AppSettings {
         static let capturePaused = "capturePaused"
         static let clearHistoryOnQuit = "clearHistoryOnQuit"
         static let scratchpadFontSize = "scratchpadFontSize"
+        static let notesSidebarCollapsed = "notesSidebarCollapsed"
         static let excludedBundleIDs = ExclusionList.defaultsKey
     }
 
@@ -61,6 +62,14 @@ enum AppSettings {
 
     static func setCapturePaused(_ paused: Bool, _ defaults: UserDefaults = .standard) {
         defaults.set(paused, forKey: Key.capturePaused)
+    }
+
+    static func notesSidebarCollapsed(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: Key.notesSidebarCollapsed)
+    }
+
+    static func setNotesSidebarCollapsed(_ collapsed: Bool, _ defaults: UserDefaults = .standard) {
+        defaults.set(collapsed, forKey: Key.notesSidebarCollapsed)
     }
 
     static func clearHistoryOnQuit(_ defaults: UserDefaults = .standard) -> Bool {

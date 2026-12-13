@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var edgeGestureMonitor: EdgeGestureMonitor?
     private let clipStore = ClipStore(images: ImageFileStore(directory: ImageFileStore.defaultDirectory))
     private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
-    private var scratchpad: ScratchpadDocument?
+    private var notes: NotesLibrary?
     private var settingsWindow: SettingsWindowController?
 
     /// Unit tests run hosted in the app; don't touch the real pasteboard, history or scratchpad files then.
@@ -20,9 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !isRunningTests else { return }
 
         let monitor = clipboardMonitor
-        let scratchpad = ScratchpadDocument()
-        self.scratchpad = scratchpad
-        Task { await scratchpad.start() }
+        let notes = NotesLibrary()
+        self.notes = notes
+        Task { await notes.load() }
 
         let editSession = ClipEditSession(store: clipStore) { text, clipID in
             ClipboardWriter.copyPlain(text)
@@ -33,12 +33,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .environment(clipStore)
                 .environment(monitor)
                 .environment(editSession)
-                .environment(scratchpad)
+                .environment(notes)
         )
         drawer.onShow = { monitor.refreshAccess() }
         drawer.onHide = {
             editSession.end()
-            Task { await scratchpad.save() }
+            Task { await notes.save() }
+        }
+        drawer.onKeyDown = { event in
+            guard let command = NotesKeyCommand(event: event) else { return false }
+            switch command {
+            case .newNote: notes.createNote()
+            case .nextNote: notes.selectNext()
+            case .previousNote: notes.selectPrevious()
+            case .toggleSidebar: AppSettings.setNotesSidebarCollapsed(!AppSettings.notesSidebarCollapsed())
+            }
+            return true
         }
         drawerController = drawer
         let store = clipStore
@@ -69,6 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // `open -a Stache --args --settings` opens Settings directly (handy for testing).
         if CommandLine.arguments.contains("--settings") { settings.show() }
+        // `open -a Stache --args --open-drawer` opens the drawer at launch (handy for checking the UI).
+        if CommandLine.arguments.contains("--open-drawer") { drawer.show() }
         #if DEBUG
         if let flag = CommandLine.arguments.firstIndex(of: "--snapshot-settings"),
            CommandLine.arguments.indices.contains(flag + 1) {
@@ -82,6 +94,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !isRunningTests else { return }
         if AppSettings.clearHistoryOnQuit() { clipStore.clearHistory() }
         clipStore.saveSynchronously()
-        scratchpad?.saveSynchronously()
+        notes?.saveSynchronously()
     }
 }

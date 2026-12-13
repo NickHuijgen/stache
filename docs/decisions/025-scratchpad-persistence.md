@@ -1,6 +1,6 @@
 # 025: Scratchpad persistence: who owns the text, when it saves, who wins a conflict
 
-- **Status:** Accepted 2026-12-10 (M3)
+- **Status:** Accepted 2026-12-10 (M3). File location superseded by [036](036-notes-sidebar.md): each note is its own file in `Notes/`; the rules below apply per note.
 - **Area:** Architecture
 
 ## Context
