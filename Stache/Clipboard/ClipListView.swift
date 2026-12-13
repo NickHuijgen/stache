@@ -13,6 +13,8 @@ struct ClipListView: View {
     @State private var selection: Clip.ID?
     /// The image clip shown expanded, at full width and resolution (decision 035).
     @State private var expandedImageID: Clip.ID?
+    /// Lets the list jump back to the top when the current clip changes.
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -129,9 +131,16 @@ struct ClipListView: View {
                     .padding(.bottom, 8)
                 }
             }
+            .scrollPosition($scrollPosition)
             .onChange(of: selection) { _, id in
                 guard let id else { return }
                 withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(id) }
+            }
+            // A new current clip (clicked, or copied elsewhere) moves to the top of the list:
+            // follow it, so a click far down the list doesn't leave you looking at the bottom.
+            .onChange(of: store.currentID) { _, id in
+                guard id != nil else { return }
+                withAnimation(.easeOut(duration: 0.2)) { scrollPosition.scrollTo(edge: .top) }
             }
         }
     }

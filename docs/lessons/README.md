@@ -22,3 +22,4 @@ Each lesson: what happened, why, what to do.
 | 016 | [Bringing an agent app's window to the front](016-agent-app-window-to-front.md) | macOS API | 2026-12-10 |
 | 017 | [Swift Testing: rethrowing calls inside `#expect`](017-swift-testing-rethrows-in-expect.md) | Swift | 2026-12-10 |
 | 018 | [Local `xcodebuild test` needs a generated Info.plist for the test target](018-test-target-info-plist.md) | Toolchain | 2026-12-13 |
+| 019 | [Scrolling a SwiftUI list to the top: use `ScrollPosition`, not a marker view](019-scroll-to-top.md) | SwiftUI | 2026-12-13 |
