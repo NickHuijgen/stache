@@ -1,6 +1,6 @@
 # 007: Hosted unit tests launch the real app
 
-**What happened.** The test target is hosted in `Stash.app`, so every test run launches the app and runs `applicationDidFinishLaunching`. From M2 on, that means polling the **real** pasteboard and saving to the **real** `~/Library/Application Support/Stash/clips.json` while tests run (and adding a second menu bar icon).
+**What happened.** The test target is hosted in `Stache.app`, so every test run launches the app and runs `applicationDidFinishLaunching`. From M2 on, that means polling the **real** pasteboard and saving to the **real** `~/Library/Application Support/Stache/clips.json` while tests run (and adding a second menu bar icon).
 
 **Why.** Hosted tests (`TEST_HOST`) inject the test bundle into the running app; the app delegate runs as normal.
 

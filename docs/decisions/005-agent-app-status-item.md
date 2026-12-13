@@ -4,7 +4,7 @@
 - **Area:** Feature
 
 ## Context
-Stash is a utility that should never clutter the Dock.
+Stache is a utility that should never clutter the Dock.
 
 ## Decision
 `LSUIElement = YES`. `NSStatusItem` with SF Symbol `tray.and.arrow.down`: left click toggles the drawer; right click or ⌃-click shows a menu (M0: Quit; later Settings, Launch at login, Pause).

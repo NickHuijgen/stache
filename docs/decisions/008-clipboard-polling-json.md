@@ -7,7 +7,7 @@
 macOS has no pasteboard-change notification. History is small (50 + 20 pinned text items).
 
 ## Decision
-Poll `NSPasteboard.general.changeCount` every 0.5 s (tolerance 0.25 s) and read contents only when it changes. Persist to `~/Library/Application Support/Stash/clips.json`, written atomically and debounced (~1 s). Text only (`.rtf` + `.string`). Skip concealed/transient/auto-generated types, excluded apps, our own writes (`app.stash.internal`) and whitespace. Deduplicate by moving the existing item to the top.
+Poll `NSPasteboard.general.changeCount` every 0.5 s (tolerance 0.25 s) and read contents only when it changes. Persist to `~/Library/Application Support/Stache/clips.json`, written atomically and debounced (~1 s). Text only (`.rtf` + `.string`). Skip concealed/transient/auto-generated types, excluded apps, our own writes (`app.stache.internal`) and whitespace. Deduplicate by moving the existing item to the top.
 
 ## Why
 Polling costs almost no CPU. A few hundred KB of JSON is simpler than SQLite or SwiftData and easy to inspect.

@@ -1,6 +1,6 @@
 # Lessons learned
 
-Things we learned the hard way while building Stash. One file per lesson; add a line here when you add a file.
+Things we learned the hard way while building Stache. One file per lesson; add a line here when you add a file.
 Each lesson: what happened, why, what to do.
 
 | # | Lesson | Area | Date |

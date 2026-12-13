@@ -17,7 +17,7 @@
    ```
 5. Build with `-allowProvisioningUpdates` the first time, then check the signature:
    ```
-   codesign -dvv build/Build/Products/Release/Stash.app
+   codesign -dvv build/Build/Products/Release/Stache.app
    ```
    You should see `Authority=Apple Development: …` and your `TeamIdentifier`.
 

@@ -6,17 +6,17 @@ generate:
 	xcodegen generate
 
 build: generate
-	xcodebuild -scheme Stash -configuration Debug -derivedDataPath $(DERIVED) build
+	xcodebuild -scheme Stache -configuration Debug -derivedDataPath $(DERIVED) build
 
 test: generate
-	xcodebuild -scheme Stash -derivedDataPath $(DERIVED) test
+	xcodebuild -scheme Stache -derivedDataPath $(DERIVED) test
 
 install: generate
-	xcodebuild -scheme Stash -configuration Release -derivedDataPath $(DERIVED) build
-	-pkill -x Stash
-	rm -rf /Applications/Stash.app
-	cp -R $(DERIVED)/Build/Products/Release/Stash.app /Applications/
-	open /Applications/Stash.app
+	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) build
+	-pkill -x Stache
+	rm -rf /Applications/Stache.app
+	cp -R $(DERIVED)/Build/Products/Release/Stache.app /Applications/
+	open /Applications/Stache.app
 
 clean:
-	rm -rf $(DERIVED) Stash.xcodeproj
+	rm -rf $(DERIVED) Stache.xcodeproj

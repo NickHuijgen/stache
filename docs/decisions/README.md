@@ -1,6 +1,6 @@
 # Decisions
 
-Architectural and feature decisions for Stash, one file per decision (context → decision → why → consequences).
+Architectural and feature decisions for Stache, one file per decision (context → decision → why → consequences).
 The spec (`docs/SPEC.md`) describes the plan; these files record what we chose and why, including where we deviate from or refine the spec.
 
 To change a decision, don't edit history: add a new file and mark the old one **Superseded by NNN**.
@@ -19,7 +19,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 010 | [Scratchpad: NSTextView (TextKit 2) with a hand-written incremental markdown styler](010-scratchpad-textkit2-styler.md) | Architecture | Accepted (spec §6), M3 |
 | 011 | [CI runs on a self-hosted runner on the dev Mac](011-ci-self-hosted-runner.md) | Tooling | Accepted 2026-12-10 |
 | 012 | [Apple Development signing, team ID in a git-ignored xcconfig](012-signing-local-xcconfig.md) | Tooling | Accepted 2026-12-10 |
-| 013 | [Bundle IDs and test framework](013-bundle-ids-and-tests.md) | Tooling | Accepted 2026-12-10 |
+| 013 | [Bundle IDs and test framework](013-bundle-ids-and-tests.md) | Tooling | Accepted 2026-12-10; bundle IDs superseded by 034 |
 | 014 | [Workflow: one milestone per branch and PR; docs for lessons and decisions](014-workflow-milestones.md) | Process | Accepted 2026-12-10 |
 | 015 | [The drawer content slides inside a panel that stays still](015-drawer-slide-inside-panel.md) | Architecture | Accepted 2026-12-10 (M1) |
 | 016 | [Top-edge gesture detection rules](016-edge-gesture-detection.md) | Feature | Accepted 2026-12-10 (M1) |
@@ -27,7 +27,7 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 018 | [Drawer spans the full screen width](018-drawer-full-width.md) | Feature | Accepted 2026-12-10 (M1) |
 | 019 | [Pasteboard access: four states, one user-initiated read](019-pasteboard-access-states.md) | Feature / privacy | Accepted 2026-12-10 (M2) |
 | 020 | [Clip store rules (order, caps, dedupe, persistence)](020-clip-store-rules.md) | Architecture | Accepted 2026-12-10 (M2) |
-| 021 | [Copy-back and skipping Stash's own writes](021-copy-back-and-own-writes.md) | Feature | Accepted 2026-12-10 (M2) |
+| 021 | [Copy-back and skipping Stache's own writes](021-copy-back-and-own-writes.md) | Feature | Accepted 2026-12-10 (M2) |
 | 022 | [Clip list keyboard handling lives on the search field](022-clip-list-keyboard-focus.md) | Feature | Accepted 2026-12-10 (M2) |
 | 025 | [Scratchpad persistence: who owns the text, when it saves, who wins a conflict](025-scratchpad-persistence.md) | Architecture | Accepted 2026-12-10 (M3) |
 | 026 | [Incremental markdown styling with a stored fence state](026-incremental-markdown-styling.md) | Architecture | Accepted 2026-12-10 (M3) |
@@ -38,3 +38,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 031 | [Settings window layout: toolbar tabs, hand-built grouped sections](031-settings-window-layout.md) | Feature | Accepted 2026-12-10 (M4) |
 | 032 | [Current clip on top, click to edit, live updates](032-current-clip-and-editing.md) | Feature | Accepted 2026-12-10 |
 | 033 | [Images in the clipboard history](033-clipboard-images.md) | Feature / Architecture | Accepted 2026-12-10 |
+| 034 | [Rename the app to Stache](034-rename-to-stache.md) | Product / Tooling | Accepted 2026-12-13 |

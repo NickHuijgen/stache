@@ -4,7 +4,7 @@
 - **Area:** Architecture
 
 ## Context
-SPEC §6.1: plain markdown file `~/Library/Application Support/Stash/scratchpad.md` is the source of truth; autosave ~1 s after typing stops, plus on drawer close and app quit; reload when the file changes on disk. CLAUDE.md: no per-keystroke full-document work; file I/O off the main actor.
+SPEC §6.1: plain markdown file `~/Library/Application Support/Stache/scratchpad.md` is the source of truth; autosave ~1 s after typing stops, plus on drawer close and app quit; reload when the file changes on disk. CLAUDE.md: no per-keystroke full-document work; file I/O off the main actor.
 
 ## Decision
 - **Live text lives in the text view.** `ScratchpadDocument` (`@Observable`, `@MainActor`) gets a cheap `noteEdited()` per keystroke (sets dirty, restarts a 1 s debounce `Task`) and only pulls the full string from the view when it saves. Binding the whole string through SwiftUI would copy 5,000 lines per keystroke.
@@ -16,4 +16,4 @@ SPEC §6.1: plain markdown file `~/Library/Application Support/Stash/scratchpad.
 This keeps per-keystroke cost constant and avoids reload loops. It never loses what you are typing. "Local wins" is the simplest rule that can't throw away unsaved typing; a merge UI would be overkill for a personal scratchpad.
 
 ## Consequences
-An edit made elsewhere while you have unsaved Stash edits (a window of at most ~1 s) is overwritten. The folder watch also fires for other files there (e.g. `clips.json` from M2); each event costs one small file read and a string compare.
+An edit made elsewhere while you have unsaved Stache edits (a window of at most ~1 s) is overwritten. The folder watch also fires for other files there (e.g. `clips.json` from M2); each event costs one small file read and a string compare.

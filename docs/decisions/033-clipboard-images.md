@@ -15,7 +15,7 @@ The user wants copied images in the history. They chose: store images as files o
 - **Size:** `NSPasteboard` has no cheap size query, so the data is read once and dropped if it's over 20 MB (`.imageTooLarge`).
 
 **Storage** (`ImageFileStore`, an actor, so all hashing, conversion and file I/O happens off the main actor)
-- One PNG per clip in `~/Library/Application Support/Stash/images/<uuid>.png`. PNG data is written as is; TIFF and anything else is converted to PNG with ImageIO.
+- One PNG per clip in `~/Library/Application Support/Stache/images/<uuid>.png`. PNG data is written as is; TIFF and anything else is converted to PNG with ImageIO.
 - `Clip` gains only **optional** fields (`imageFile`, `imageWidth`, `imageHeight`, `imageHash`), so v1 `clips.json` files still decode (tested). Image clips have empty `plain`.
 - **Dedupe:** SHA-256 of the copied bytes (CryptoKit). The same image again moves to the top and becomes current, like text. A generic `dedupeKey` (`image:<hash>` or `text:<plain>`) replaces plain-text comparison when merging on load.
 - **Files follow clips:** delete, clear history (pins kept) and trimming remove the image files, serialised in a background task. On load, clips whose file is missing are dropped, and files no clip refers to are removed. Files younger than 60 s are spared, so an image being captured at launch isn't deleted.

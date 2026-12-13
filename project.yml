@@ -1,7 +1,7 @@
-name: Stash
+name: Stache
 
 options:
-  bundleIdPrefix: app.stash
+  bundleIdPrefix: app.stache
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
@@ -19,46 +19,46 @@ settings:
     DEAD_CODE_STRIPPING: YES
 
 targets:
-  Stash:
+  Stache:
     type: application
     platform: macOS
     sources:
-      - path: Stash
+      - path: Stache
     info:
-      path: Stash/Resources/Info.plist
+      path: Stache/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Stash
+        CFBundleDisplayName: Stache
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.stash.Stash
+        PRODUCT_BUNDLE_IDENTIFIER: app.stache.Stache
         CODE_SIGN_STYLE: Automatic
         ENABLE_HARDENED_RUNTIME: YES
 
-  StashTests:
+  StacheTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: StashTests
+      - path: StacheTests
     dependencies:
-      - target: Stash
+      - target: Stache
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.stash.StashTests
+        PRODUCT_BUNDLE_IDENTIFIER: app.stache.StacheTests
         CODE_SIGN_STYLE: Automatic
 
 schemes:
-  Stash:
+  Stache:
     build:
       targets:
-        Stash: all
-        StashTests: [test]
+        Stache: all
+        StacheTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - StashTests
+        - StacheTests
     archive:
       config: Release

@@ -11,10 +11,10 @@
 
 **Checking the result without Screen Recording permission.** `screencapture -l <windowID>` fails ("could not create image from window") because the terminal lacks Screen Recording. Instead, a Debug build accepts `--snapshot-settings <dir>`. It opens Settings, cycles the tabs, and writes `settings-<tab>.png` using `cacheDisplay(in:to:)` on the window's frame view (title bar and toolbar included):
 ```
-xcodebuild -scheme Stash -configuration Debug -derivedDataPath build build
-build/Build/Products/Debug/Stash.app/Contents/MacOS/Stash --snapshot-settings /tmp/shots &
+xcodebuild -scheme Stache -configuration Debug -derivedDataPath build build
+build/Build/Products/Debug/Stache.app/Contents/MacOS/Stache --snapshot-settings /tmp/shots &
 ```
-Stop it by PID (`kill $!`). **Don't** use `pkill -f "Debug/Stash.app"`: `-f` also matches the shell running that command line, which then kills itself (exit 137).
+Stop it by PID (`kill $!`). **Don't** use `pkill -f "Debug/Stache.app"`: `-f` also matches the shell running that command line, which then kills itself (exit 137).
 
 ## State that doesn't live in UserDefaults
 

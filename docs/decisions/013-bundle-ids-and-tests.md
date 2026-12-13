@@ -1,6 +1,6 @@
 # 013: Bundle IDs and test framework
 
-- **Status:** Accepted 2026-12-10
+- **Status:** Accepted 2026-12-10; bundle IDs superseded by [034](034-rename-to-stache.md)
 - **Area:** Tooling
 
 ## Context

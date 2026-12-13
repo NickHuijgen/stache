@@ -17,4 +17,4 @@ SPEC §4.2: pointer at the very top of a screen + scroll/swipe down opens the dr
 This copies Unclutter's feel while keeping the logic pure and unit-tested (`ScrollGestureDetectorTests`, `EdgeGeometryTests`). Our monitors only observe scroll events and never consume or block them, so the menu bar keeps working.
 
 ## Consequences
-Stash gets a callback for every scroll event system-wide. The handler is a few comparisons, but this is the one always-on cost besides pasteboard polling (keep it cheap). The full-screen auto-hiding menu bar still has to be verified by hand.
+Stache gets a callback for every scroll event system-wide. The handler is a few comparisons, but this is the one always-on cost besides pasteboard polling (keep it cheap). The full-screen auto-hiding menu bar still has to be verified by hand.

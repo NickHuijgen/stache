@@ -8,5 +8,5 @@
 
 **Tip.** You can typecheck quickly without Xcode or the project:
 ```
-swiftc -typecheck -parse-as-library -swift-version 6 -target arm64-apple-macos27.0 Stash/**/*.swift
+swiftc -typecheck -parse-as-library -swift-version 6 -target arm64-apple-macos27.0 Stache/**/*.swift
 ```

@@ -19,7 +19,7 @@ The first programmatic read in `.default` triggers the system alert and moves th
 - Map to `ClipboardAccess`: `.allowed / .notDetermined / .ask / .denied`.
 - Poll (0.5 s timer) **only** in `.allowed`. In every other state the timer is stopped and nothing is read.
 - Card per state:
-  - `.notDetermined`: "Enable Clipboard History" button. That click does **one** read, which shows macOS's alert once and gets Stash listed in Settings, then re-checks the state.
+  - `.notDetermined`: "Enable Clipboard History" button. That click does **one** read, which shows macOS's alert once and gets Stache listed in Settings, then re-checks the state.
   - `.ask` / `.denied`: "Open System Settings" (deep link `x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Pasteboard`, anchor found in `SecurityPrivacyExtension.appex`) and "Check Again".
 - Re-check the state on launch, every time the drawer opens, and on "Check Again".
 - Detection APIs (`detectPatterns…`) aren't used: the filter decides from **type identifiers** and the frontmost app first, and only reads contents for items it will actually keep.

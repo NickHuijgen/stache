@@ -4,7 +4,7 @@
 - **Area:** Architecture
 
 ## Context
-Stash must feel native and be as light as possible (SPEC §1, §7).
+Stache must feel native and be as light as possible (SPEC §1, §7).
 
 ## Decision
 Swift 6 with strict concurrency. SwiftUI for layout and settings; AppKit where SwiftUI falls short (`NSPanel`, `NSStatusItem`, `NSTextView`).

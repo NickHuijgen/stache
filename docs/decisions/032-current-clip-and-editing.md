@@ -8,8 +8,8 @@ The user wants to edit clipboard history. The clip that is on the clipboard righ
 
 ## Decision
 - **Current clip:** `ClipStore.currentID` is the clip that's on the system clipboard now.
-  - It is set when the monitor captures a copy or Stash writes a clip.
-  - It is cleared when the clipboard changes to something Stash doesn't store: a password, an excluded app, while paused, or non-text content.
+  - It is set when the monitor captures a copy or Stache writes a clip.
+  - It is cleared when the clipboard changes to something Stache doesn't store: a password, an excluded app, while paused, or non-text content.
   - It's shown in its own "Current clipboard" section above Pinned and Recent, even while searching. Trimming never removes it.
   - It survives a relaunch only if `pasteboard.changeCount` is unchanged, which proves the clipboard wasn't touched, without reading it.
 - **Click (user's choice):** a click copies the clip, makes it current and opens it in the editor. The drawer stays open. Clicking the current row opens the editor too. ⌥-click copies without formatting first.

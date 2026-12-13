@@ -8,7 +8,7 @@ SPEC §6.2: re-style only the paragraphs touched by an edit, never the whole doc
 
 ## Decision
 - `MarkdownStyler` is pure: `styleLine(_:fence:)` returns `[Span]` (UTF-16 ranges + style) for one line. `MarkdownTheme` maps spans to fonts and colours; `MarkdownTextView` applies them from `NSTextStorageDelegate.textStorage(_:didProcessEditing:…)` (attributes only, as the API allows).
-- Each paragraph stores its `FenceKind` (`none / open / inside / close`) as a custom text attribute (`app.stash.fence`). Attributes move with the text, so no separate line index has to be kept in sync.
+- Each paragraph stores its `FenceKind` (`none / open / inside / close`) as a custom text attribute (`app.stache.fence`). Attributes move with the text, so no separate line index has to be kept in sync.
 - `restylePlan(_:edited:)` starts at the first edited paragraph, takes the fence state from the paragraph before it, styles every paragraph the edit touched, then continues **only while** the next paragraph's stored state disagrees with the newly computed one.
 - Inline parsing masks escapes, code spans and link syntax before matching emphasis, so `*` inside `` `code` `` or a URL never italicises.
 - Markdown syntax characters stay visible, dimmed with `secondaryLabelColor` (hiding them is a later option, SPEC §8).
