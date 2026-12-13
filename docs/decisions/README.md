@@ -39,3 +39,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 032 | [Current clip on top, click to edit, live updates](032-current-clip-and-editing.md) | Feature | Accepted 2026-12-10 |
 | 033 | [Images in the clipboard history](033-clipboard-images.md) | Feature / Architecture | Accepted 2026-12-10 |
 | 034 | [Rename the app to Stache](034-rename-to-stache.md) | Product / Tooling | Accepted 2026-12-13 |
+| 035 | [Image thumbnails: bounded size, click to expand](035-image-thumbnail-size-and-expand.md) | Feature | Accepted 2026-12-13 |

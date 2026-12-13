@@ -11,6 +11,8 @@ struct ClipListView: View {
     @AppStorage(AppSettings.Key.capturePaused) private var capturePaused = false
     @State private var query = ""
     @State private var selection: Clip.ID?
+    /// The image clip shown expanded, at full width and resolution (decision 035).
+    @State private var expandedImageID: Clip.ID?
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -173,11 +175,19 @@ struct ClipListView: View {
                 clip: clip,
                 isSelected: clip.id == selection,
                 now: now,
-                onSelect: { _ in if !clip.isImage { editSession.begin(clip.id) } },
+                onSelect: { _ in
+                    if clip.isImage {
+                        // Already on the clipboard: a click only toggles the size.
+                        expandedImageID = expandedImageID == clip.id ? nil : clip.id
+                    } else {
+                        editSession.begin(clip.id)
+                    }
+                },
                 onTogglePin: { store.togglePin(clip.id) },
                 onDelete: { store.delete(clip.id) },
                 imageURL: store.imageURL(for: clip),
-                imageHeight: 140
+                imageBox: ThumbnailLayout.currentBox,
+                imageExpanded: expandedImageID == clip.id
             )
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.45)))
         }
@@ -192,7 +202,8 @@ struct ClipListView: View {
                 onSelect: { plainOnly in select(clip, plainOnly: plainOnly) },
                 onTogglePin: { store.togglePin(clip.id) },
                 onDelete: { store.delete(clip.id) },
-                imageURL: store.imageURL(for: clip)
+                imageURL: store.imageURL(for: clip),
+                imageExpanded: expandedImageID == clip.id
             )
             .id(clip.id)
         }
@@ -202,14 +213,20 @@ struct ClipListView: View {
 
     /// Click: put the clip on the clipboard, make it current and open it for editing.
     /// The drawer stays open (decision 032).
-    /// Images are copied and made current, but have no editor (decision 033).
+    /// Images are copied and made current, have no editor (decision 033), and expand to full
+    /// width and resolution; clicking an expanded image shrinks it again (decision 035).
     private func select(_ clip: Clip, plainOnly: Bool) {
         // Finish a running edit first, so its pending text can't overwrite this copy afterwards.
         editSession.end()
         ClipboardWriter.copy(clip, plainOnly: plainOnly, images: store.images)
         monitor.didWrite(clipID: clip.id)
         selection = nil
-        if !clip.isImage { editSession.begin(clip.id) }
+        if clip.isImage {
+            expandedImageID = expandedImageID == clip.id ? nil : clip.id
+        } else {
+            expandedImageID = nil
+            editSession.begin(clip.id)
+        }
     }
 
     /// Return / ⌘1–9: copy and close, for pasting straight away.

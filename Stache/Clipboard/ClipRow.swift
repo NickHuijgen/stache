@@ -10,9 +10,11 @@ struct ClipRow: View {
     let onSelect: (_ plainOnly: Bool) -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
-    /// Image clips only: the PNG to show and the thumbnail height (bigger in the Current card).
+    /// Image clips only: the PNG to show, the box its thumbnail fits in (bigger in the Current
+    /// card), and whether it is expanded to full width and full resolution (decision 035).
     var imageURL: URL? = nil
-    var imageHeight: CGFloat = 56
+    var imageBox: CGSize = ThumbnailLayout.rowBox
+    var imageExpanded = false
 
     @State private var hovering = false
 
@@ -23,7 +25,12 @@ struct ClipRow: View {
 
             if clip.isImage {
                 VStack(alignment: .leading, spacing: 4) {
-                    ClipThumbnail(url: imageURL, height: imageHeight)
+                    ClipThumbnail(
+                        url: imageURL,
+                        pixelSize: clip.imagePixelSize,
+                        box: imageExpanded ? ThumbnailLayout.expandedBox : imageBox,
+                        useCache: !imageExpanded
+                    )
                     Text(["Image", clip.imageSizeText].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -59,7 +66,8 @@ struct ClipRow: View {
             onSelect(NSEvent.modifierFlags.contains(.option))
         }
         .onHover { hovering = $0 }
-        .help(clip.isImage ? "Click to copy · Return: copy and close"
+        .help(clip.isImage ? (imageExpanded ? "Click to shrink · Return: copy and close"
+                              : "Click to copy and enlarge · Return: copy and close")
               : "Click to copy and edit · ⌥-click: plain text · Return: copy and close")
     }
 

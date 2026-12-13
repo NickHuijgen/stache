@@ -1,6 +1,6 @@
 # 033: Images in the clipboard history
 
-- **Status:** Accepted 2026-12-10. Supersedes SPEC §1 "images are a non-goal for v1" and §9 item 5; extends 008 and 020.
+- **Status:** Accepted 2026-12-10; thumbnail size and image click partly superseded by [035](035-image-thumbnail-size-and-expand.md). Supersedes SPEC §1 "images are a non-goal for v1" and §9 item 5; extends 008 and 020.
 - **Area:** Feature / Architecture
 
 ## Context

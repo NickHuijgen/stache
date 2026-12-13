@@ -39,33 +39,99 @@ final class ClipThumbnailCache {
     }
 }
 
-/// Aspect-fit thumbnail of an image clip, loaded lazily.
+/// Pure sizing rules for image thumbnails (decision 035).
+enum ThumbnailLayout {
+    /// Box a thumbnail must fit in, in points: history rows, the Current card, and expanded.
+    static let rowBox = CGSize(width: 240, height: 56)
+    static let currentBox = CGSize(width: 360, height: 120)
+    /// Expanded: as wide as the row allows, capped in height so the list stays usable.
+    static let expandedBox = CGSize(width: CGFloat.infinity, height: 600)
+
+    /// The largest size with the image's aspect ratio that fits in `box`, never larger than the
+    /// image itself (one point per pixel), so small images are not blown up.
+    static func fittedSize(pixelSize: CGSize, in box: CGSize) -> CGSize {
+        guard pixelSize.width > 0, pixelSize.height > 0 else { return .zero }
+        let scale = min(box.width / pixelSize.width, box.height / pixelSize.height, 1)
+        return CGSize(width: pixelSize.width * scale, height: pixelSize.height * scale)
+    }
+
+    /// `kCGImageSourceThumbnailMaxPixelSize` for an image shown at `displayed` points. ImageIO
+    /// applies the limit to the image's *longest* side, so it must come from the longest displayed
+    /// side, not from the height. Rounded up to 32 px so small layout changes reuse the cache,
+    /// and never above the image's own size (that is already full resolution).
+    static func decodePixelSize(displayed: CGSize, displayScale: CGFloat, pixelSize: CGSize?) -> Int {
+        let longest = max(displayed.width, displayed.height) * displayScale
+        var pixels = Int((longest / 32).rounded(.up)) * 32
+        if let pixelSize {
+            pixels = min(pixels, Int(max(pixelSize.width, pixelSize.height)))
+        }
+        return max(pixels, 1)
+    }
+}
+
+/// Aspect-fit image of an image clip, loaded lazily and decoded at the size it is shown at.
+/// Small thumbnails go through the shared cache; an expanded image is held only by this view,
+/// so its memory is freed when it collapses.
 struct ClipThumbnail: View {
     let url: URL?
-    let height: CGFloat
+    /// The image's size in pixels, if known (from the clip), for layout before decoding.
+    let pixelSize: CGSize?
+    /// Box the image must fit in, in points.
+    let box: CGSize
+    var useCache = true
 
+    @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
+    @State private var displayed: CGSize = .zero
+
+    private struct Request: Equatable {
+        let url: URL?
+        let pixels: Int
+        let useCache: Bool
+    }
 
     var body: some View {
+        let aspect = pixelSize.flatMap { $0.height > 0 ? $0.width / $0.height : nil } ?? 1.5
+        let limit = pixelSize ?? CGSize(width: CGFloat.infinity, height: .infinity)
         Group {
             if let image {
                 Image(nsImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .interpolation(.high)
+                    .aspectRatio(aspect, contentMode: .fit)
             } else {
-                RoundedRectangle(cornerRadius: 6)
+                Rectangle()
                     .fill(.quaternary)
-                    .frame(width: height * 1.5)
+                    .aspectRatio(aspect, contentMode: .fit)
                     .overlay(Image(systemName: "photo").foregroundStyle(.secondary))
             }
         }
-        .frame(maxHeight: height, alignment: .leading)
+        .frame(maxWidth: min(box.width, limit.width), maxHeight: min(box.height, limit.height),
+               alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator.opacity(0.5)))
-        .task(id: url) {
-            guard let url else { return }
-            // 2× the display height for Retina screens.
-            image = await ClipThumbnailCache.shared.thumbnail(for: url, maxPixelSize: Int(height * 2 * 1.6))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { displayed = $0 }
+        .task(id: request) {
+            guard let url, displayed.width > 0, displayed.height > 0 else { return }
+            let pixels = request.pixels
+            if useCache {
+                image = await ClipThumbnailCache.shared.thumbnail(for: url, maxPixelSize: pixels)
+            } else {
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    ClipThumbnailCache.decodeThumbnail(url, maxPixelSize: pixels)
+                }.value
+                guard !Task.isCancelled, let decoded else { return }
+                image = NSImage(cgImage: decoded, size: NSSize(width: decoded.width, height: decoded.height))
+            }
         }
+    }
+
+    private var request: Request {
+        Request(
+            url: url,
+            pixels: ThumbnailLayout.decodePixelSize(displayed: displayed, displayScale: displayScale,
+                                                    pixelSize: pixelSize),
+            useCache: useCache
+        )
     }
 }

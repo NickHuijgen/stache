@@ -53,6 +53,12 @@ extension Clip {
     }
 
     /// "1280×720", or nil for text.
+    /// Pixel size of an image clip, for laying out its thumbnail before it is decoded.
+    var imagePixelSize: CGSize? {
+        guard let imageWidth, let imageHeight else { return nil }
+        return CGSize(width: imageWidth, height: imageHeight)
+    }
+
     var imageSizeText: String? {
         guard let imageWidth, let imageHeight else { return nil }
         return "\(imageWidth)×\(imageHeight)"

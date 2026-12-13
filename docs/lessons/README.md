@@ -21,3 +21,4 @@ Each lesson: what happened, why, what to do.
 | 015 | [Settings window sizing, checking UI without Screen Recording, and keeping system state in sync](015-settings-window-layout.md) | SwiftUI / AppKit | 2026-12-10 |
 | 016 | [Bringing an agent app's window to the front](016-agent-app-window-to-front.md) | macOS API | 2026-12-10 |
 | 017 | [Swift Testing: rethrowing calls inside `#expect`](017-swift-testing-rethrows-in-expect.md) | Swift | 2026-12-10 |
+| 018 | [Local `xcodebuild test` needs a generated Info.plist for the test target](018-test-target-info-plist.md) | Toolchain | 2026-12-13 |
