@@ -10,7 +10,7 @@ The user wants to pin notes and search them, with pinning working like clipboard
 - **Pinning, like clips:**
   - A **Pinned** section sits at the top of the sidebar.
   - The rest goes under a **Notes** header, shown only when something is pinned (the clipboard does the same with "Recent").
-  - On hover, the title line shows a pin / pin.slash button. The context menu has **Pin** / **Unpin**.
+  - On hover, a pin / pin.slash button appears at the row's top right. It's an overlay outside the row's tap gestures (lesson 023), and the move between sections animates. The context menu has **Pin** / **Unpin**.
   - At most **20** pins, the same cap as clips. At the cap the button is disabled and its tooltip says why.
 - **Where notes go:**
   - Pinning moves a note to the top of the Pinned section; unpinning moves it to the top of the other notes.
