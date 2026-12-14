@@ -10,6 +10,8 @@ How each budget was measured in M4 (2026-12-10), so it can be repeated after cha
 | Open latency < 100 ms | `DrawerController` logs "Drawer first frame after N ms" (debug level) and emits an os_signpost interval "Open" (subsystem `app.stache.Stache`, category `Drawer`). Live: `/usr/bin/log stream --level debug --predicate 'subsystem == "app.stache.Stache"'`, or Instruments → os_signpost | first open after launch: 132 ms before prewarming, 18 ms after; later opens 0–21 ms |
 | Typing in 5,000 lines | `MarkdownStylerTests` performance test: a full pass over 5,000 lines ~30 ms (Debug); one keystroke restyles one line, < 5 ms | OK |
 
+**Re-measured 2026-12-14** (after images, notes and the `stache` command), with real data loaded: bundle 2.1 MB, idle footprint 31 MB, 0.12 s CPU per 60 s. These are the numbers in the README's "Lightweight and private" section: update both together.
+
 **Watch out.** Debug-level logs aren't saved, so `log show` after the fact finds nothing. Stream them live while reproducing. The latency measured is from `show()` to the first display of the panel. It doesn't include the gesture detection window itself (up to 150 ms of the user scrolling).
 
 **zsh gotcha.** In zsh, `log` is a shell builtin, so `log stream …` fails with "too many arguments". Use `/usr/bin/log`.

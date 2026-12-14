@@ -16,6 +16,37 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
   - Each note is a plain `.md` file.
 - **Command line and Claude Code.** A `stache` command puts text on the clipboard and adds to notes, with a ready-made skill for [Claude Code](https://claude.com/claude-code).
 
+## Lightweight and private
+
+**Stache never connects to the internet.**
+- It has no networking code at all: no analytics, no update checks, no accounts, no sync.
+- Your clipboard history and notes stay on your Mac, as plain files in your user folder.
+- You can check this yourself: `grep -rE "URLSession|import Network|NWConnection" Stache StacheCLI Shared` finds nothing. A firewall like [LuLu](https://objective-see.org/products/lulu.html) or Little Snitch will never see Stache make a connection.
+- ⌘-clicking a link in a note opens it in your browser; the browser makes that connection, not Stache.
+
+**It reads as little as possible.**
+- **Only with your permission:** the clipboard is read only after you grant access in macOS's privacy settings.
+- **Only what changed:** twice a second Stache checks whether the clipboard *changed*, a single counter. It reads the contents only when there is something new to keep.
+- **Password managers are skipped:** copies made in 1Password, Bitwarden, Keychain Access or Passwords are never read. You can add more apps to the list.
+- **Copies marked as confidential are skipped,** if the app that made them marks them that way.
+- **You can pause capturing,** or clear the history, at any time.
+
+**It stays out of the way.** Measured on an Apple Silicon MacBook Pro:
+
+| | |
+|---|---|
+| App size | about 2 MB |
+| Memory while idle | about 30 MB |
+| CPU while idle | about 0.1 s per minute (the clipboard check) |
+| Opening the drawer | under 25 ms |
+
+There are no third-party dependencies, and there's no background work besides the clipboard check. The `stache` command only runs when you (or Claude Code) call it.
+
+**Good to know:**
+- **Your data isn't encrypted by Stache.** The history and notes are ordinary files in your user folder, protected the way the rest of your files are (FileVault, your account password). Anything you copy that isn't from an excluded app ends up in the history, so clear it or pause capturing for sensitive work.
+- **Stache isn't sandboxed.** It needs to see scroll events anywhere on screen for the top-edge gesture. It does use the hardened runtime.
+- **Claude Code is an online service.** If you use the Claude Code integration, what you ask Claude to copy, add or read goes through Claude like the rest of your conversation. Stache itself still sends nothing.
+
 ## Requirements
 
 - **macOS 27** on **Apple Silicon**. Older macOS versions and Intel Macs aren't supported.
