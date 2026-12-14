@@ -247,11 +247,9 @@ struct NoteRow: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(note.isUntitled ? .secondary : .primary)
                         .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if hovering {
-                        pinButton
-                    }
                 }
+                // Room for the pin button, so it never covers the title.
+                .padding(.trailing, hovering ? 22 : 0)
             }
             HStack(spacing: 6) {
                 Text(NoteDateText.string(for: note.modified, now: now))
@@ -272,7 +270,6 @@ struct NoteRow: View {
                       : hovering ? Color.primary.opacity(0.06) : Color.clear)
         )
         .contentShape(RoundedRectangle(cornerRadius: 7))
-        .onHover { hovering = $0 }
         // Double-click renames. The single click is simultaneous, so it opens the note
         // immediately instead of waiting to see whether a second click follows.
         .gesture(TapGesture(count: 2).onEnded { library.renamingID = note.id },
@@ -281,8 +278,18 @@ struct NoteRow: View {
             guard !isRenaming else { return }
             library.select(note.id, focusEditor: true)
         })
+        // The pin button is layered on top of the row, outside its tap gestures: inside them,
+        // a click on it also opened the note (simultaneous tap) and waited for the double-click
+        // interval before firing.
+        .overlay(alignment: .topTrailing) {
+            if hovering && !isRenaming {
+                pinButton.padding(.top, 3).padding(.trailing, 3)
+            }
+        }
+        // After the overlay, so moving onto the button doesn't count as leaving the row.
+        .onHover { hovering = $0 }
         .contextMenu {
-            Button(note.pinned ? "Unpin" : "Pin") { library.togglePin(note.id) }
+            Button(note.pinned ? "Unpin" : "Pin") { togglePin() }
                 .disabled(!canToggleMenuPin)
             Button("Rename") { library.renamingID = note.id }
             Divider()
@@ -297,16 +304,21 @@ extension NoteRow {
         note.pinned || library.pinnedCount < NotesLibrary.maxPinned
     }
 
+    /// Moves the note between sections with a short animation, so you can see where it went.
+    fileprivate func togglePin() {
+        withAnimation(.easeOut(duration: 0.15)) { _ = library.togglePin(note.id) }
+    }
+
     /// Shown on hover, like the clipboard rows' pin button.
     fileprivate var pinButton: some View {
-        Button {
-            library.togglePin(note.id)
-        } label: {
+        Button(action: togglePin) {
             Image(systemName: note.pinned ? "pin.slash" : "pin")
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .font(.caption)
+        .font(.system(size: 12))
         .disabled(!canToggleMenuPin)
         .help(note.pinned ? "Unpin" : canToggleMenuPin ? "Pin" : "At most \(NotesLibrary.maxPinned) pinned notes")
     }

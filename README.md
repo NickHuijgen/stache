@@ -34,12 +34,9 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
 
 **It stays out of the way.** Measured on an Apple Silicon MacBook Pro:
 
-| | |
-|---|---|
-| App size | about 2 MB |
-| Memory while idle | about 30 MB |
-| CPU while idle | about 0.1 s per minute (the clipboard check) |
-| Opening the drawer | under 25 ms |
+- **App size:** about 2 MB
+- **Memory while idle:** about 30 MB
+- **CPU while idle:** about 0.1 s per minute (the clipboard check)
 
 There are no third-party dependencies, and there's no background work besides the clipboard check. The `stache` command only runs when you (or Claude Code) call it.
 
