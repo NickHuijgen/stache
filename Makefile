@@ -1,4 +1,4 @@
-.PHONY: generate build test install install-cli install-claude clean
+.PHONY: generate build test install install-cli install-claude screenshot clean
 
 DERIVED := build
 
@@ -41,6 +41,10 @@ install-claude:
 			echo "Installed the stache skill in $$dir"; \
 		fi; \
 	done
+
+# Retake the README screenshot (docs/images/drawer.png) with demo data (decision 040).
+screenshot: install
+	scripts/screenshot/take.sh
 
 clean:
 	rm -rf $(DERIVED) Stache.xcodeproj
