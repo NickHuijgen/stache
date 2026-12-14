@@ -21,6 +21,8 @@ final class ClipStore {
     @ObservationIgnored let images: ImageFileStore?
     @ObservationIgnored private let saveDelay: Duration
     @ObservationIgnored private let now: () -> Date
+    /// Resolves a source app's bundle ID to its display name, for search.
+    @ObservationIgnored private let appName: @MainActor (String) -> String?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// Serialises image file deletions; tests await it via `settleFileWork()`.
     @ObservationIgnored private var fileTask: Task<Void, Never>?
@@ -29,12 +31,14 @@ final class ClipStore {
         file: ClipFile? = ClipFile(url: ClipFile.defaultURL),
         images: ImageFileStore? = nil,
         saveDelay: Duration = .seconds(1),
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        appName: @escaping @MainActor (String) -> String? = { AppNames.displayName(for: $0) }
     ) {
         self.file = file
         self.images = images
         self.saveDelay = saveDelay
         self.now = now
+        self.appName = appName
     }
 
     /// Location of an image clip's PNG.
@@ -154,12 +158,16 @@ final class ClipStore {
         scheduleSave()
     }
 
-    /// Case-insensitive `contains` over the plain text, in display order.
-    /// Images have no text, so they only show when the query is empty.
+    /// Case-insensitive `contains` over the plain text and the source app's name, in display order.
+    /// Images have no text, so they only match by app name.
     func search(_ query: String) -> [Clip] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return ordered }
-        return ordered.filter { $0.plain.range(of: trimmed, options: .caseInsensitive) != nil }
+        return ordered.filter { clip in
+            if clip.plain.range(of: trimmed, options: .caseInsensitive) != nil { return true }
+            guard let bundleID = clip.sourceAppBundleID, let name = appName(bundleID) else { return false }
+            return name.range(of: trimmed, options: .caseInsensitive) != nil
+        }
     }
 
     /// Removes the oldest unpinned clips beyond the cap (images count too). Only runs when a clip

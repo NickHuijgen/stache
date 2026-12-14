@@ -154,6 +154,17 @@ struct ClipImageTests {
         #expect(matches.map(\.plain) == ["hello"])
     }
 
+    @Test func imagesMatchSearchBySourceAppName() async {
+        let store = ClipStore(
+            file: nil, images: ImageFileStore(directory: tempDirectory()),
+            appName: { $0 == "com.apple.Preview" ? "Preview" : nil }
+        )
+        let image = await store.addImage(imageData(.png), sourceAppBundleID: "com.apple.Preview")
+        store.add(plain: "hello", rtf: nil, sourceAppBundleID: nil)
+
+        #expect(store.search("preview").map(\.id) == [image?.id])
+    }
+
     @Test func deleteClearAndTrimRemoveImageFiles() async {
         let directory = tempDirectory()
         let store = ClipStore(file: nil, images: ImageFileStore(directory: directory))

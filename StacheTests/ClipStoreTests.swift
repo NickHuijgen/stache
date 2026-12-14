@@ -108,6 +108,22 @@ struct ClipStoreTests {
         #expect(store.search("xyz").isEmpty)
     }
 
+    @Test func searchMatchesSourceAppName() {
+        let names = ["com.apple.Safari": "Safari", "com.microsoft.VSCode": "Visual Studio Code"]
+        let store = ClipStore(file: nil, appName: { names[$0] })
+        store.add(plain: "https://example.com", rtf: nil, sourceAppBundleID: "com.apple.Safari")
+        store.add(plain: "let x = 1", rtf: nil, sourceAppBundleID: "com.microsoft.VSCode")
+        store.add(plain: "from nowhere", rtf: nil, sourceAppBundleID: "com.example.uninstalled")
+        store.add(plain: "no source", rtf: nil, sourceAppBundleID: nil)
+
+        #expect(store.search("safari").map(\.plain) == ["https://example.com"])
+        #expect(store.search("studio").map(\.plain) == ["let x = 1"])
+        // Bundle IDs themselves are not searched: "com" would match everything.
+        #expect(store.search("com.example").isEmpty)
+        // Text and app-name matches combine, in display order.
+        #expect(store.search("x").map(\.plain) == ["let x = 1", "https://example.com"])
+    }
+
     @Test func persistenceRoundTrip() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "StacheTests-\(UUID().uuidString)", directoryHint: .isDirectory)

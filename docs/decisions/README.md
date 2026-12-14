@@ -41,3 +41,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 034 | [Rename the app to Stache](034-rename-to-stache.md) | Product / Tooling | Accepted 2026-12-13 |
 | 035 | [Image thumbnails: bounded size, click to expand](035-image-thumbnail-size-and-expand.md) | Feature | Accepted 2026-12-13 |
 | 036 | [Multiple notes with a collapsible sidebar](036-notes-sidebar.md) | Feature / Architecture | Accepted 2026-12-13 |
+| 037 | [Clipboard search also matches the source app's name](037-search-by-source-app.md) | Feature | Accepted 2026-12-14 |
