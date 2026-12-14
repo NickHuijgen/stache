@@ -22,7 +22,7 @@ struct NotesSidebar: View {
                 query = ""
                 library.createNote()
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, NotesToolbar.inset)
             .padding(.top, 10)
             .padding(.bottom, 6)
 
@@ -166,6 +166,9 @@ private struct NoteDropDelegate: DropDelegate {
 
 /// The toggle and New Note buttons. They sit in the same place whether the sidebar is shown
 /// (in its header) or collapsed (in the rail), so the toggle never moves under the pointer.
+/// Every button has the same fixed frame: icons differ in size, and without it the toggle sat
+/// a point lower in the header (centred against the taller pencil) than in the rail, and the
+/// pencil looked off-centre in the rail.
 struct NotesToolbar: View {
     let axis: Axis
     let sidebarShown: Bool
@@ -176,7 +179,7 @@ struct NotesToolbar: View {
 
     var body: some View {
         let layout = axis == .horizontal
-            ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 10))
+            ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
         layout {
             Button(action: onToggleSidebar) {
                 Image(systemName: "sidebar.left")
@@ -185,6 +188,8 @@ struct NotesToolbar: View {
                             Circle().fill(Color.accentColor).frame(width: 6, height: 6).offset(x: 3, y: -2)
                         }
                     }
+                    .frame(width: Self.buttonSize, height: Self.buttonSize)
+                    .contentShape(Rectangle())
             }
             .help(sidebarShown ? "Hide notes list (⌥⌘S)" : "Show notes list (⌥⌘S)")
 
@@ -192,6 +197,8 @@ struct NotesToolbar: View {
 
             Button(action: onNewNote) {
                 Image(systemName: "square.and.pencil")
+                    .frame(width: Self.buttonSize, height: Self.buttonSize)
+                    .contentShape(Rectangle())
             }
             .help("New note (⌘N)")
         }
@@ -199,6 +206,11 @@ struct NotesToolbar: View {
         .font(.system(size: 14))
         .foregroundStyle(.secondary)
     }
+
+    static let buttonSize: CGFloat = 22
+    /// Inset of the buttons from the sidebar's leading edge, in the header and in the rail.
+    /// With the 22 pt frame this centres them on the 38 pt rail, like the note tiles.
+    static let inset: CGFloat = 8
 }
 
 /// Collapsed sidebar: a slim rail with the same two buttons, and every note as a small tile
@@ -219,7 +231,7 @@ struct NotesRail: View {
                          hasNewNotes: library.notes.contains(where: \.isNew), onToggleSidebar: onExpand) {
                 library.createNote()
             }
-            .padding(.leading, 10)
+            .padding(.leading, NotesToolbar.inset)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             ScrollView {

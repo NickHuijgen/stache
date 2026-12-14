@@ -47,8 +47,12 @@ quit_stache() {
 # macOS can refuse the first launch (error -600) while it registers the new copy: retry.
 launch_stache() {
     for _ in $(seq 5); do
-        open -a "$APP" "$@" 2>/dev/null || true
-        for _ in $(seq 20); do pgrep -x Stache >/dev/null && return 0; sleep 0.1; done
+        if open -a "$APP" "$@" 2>/dev/null; then
+            for _ in $(seq 20); do pgrep -x Stache >/dev/null && return 0; sleep 0.1; done
+        fi
+        # A failed `open` can still start the app, without our arguments (--open-drawer):
+        # quit that copy, or the next try would just find it running.
+        quit_stache
         sleep 1
     done
     echo "Couldn't launch Stache." >&2

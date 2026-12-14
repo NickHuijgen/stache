@@ -10,5 +10,6 @@ A few seconds later, `open -a Stache` worked normally, and there was no crash re
 
 **What to do.**
 - **Treat a failed quit as "already quit":** `osascript … || true`, then check `pgrep -x Stache`.
+- **A failed `open` can still start the app, without the arguments you passed** (`--open-drawer`). Count a launch only when `open` itself succeeded, and quit any stray copy before retrying. Otherwise the script captured an empty backdrop.
 - **Launch with retries:** `scripts/screenshot/take.sh` has `launch_stache`. It tries `open` up to five times and waits until `pgrep` sees the process.
 - **Never conclude "the new build crashes" from a -600 alone.** Launch once more and look in `~/Library/Logs/DiagnosticReports/` first.
