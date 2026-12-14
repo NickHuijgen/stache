@@ -242,6 +242,10 @@ struct NotesRail: View {
                     }
                     ForEach(others) { NoteTile(note: $0) }
                 }
+                // Full rail width and a little top room: the "new" dot sits just outside a
+                // tile's corner, and the scroll view clipped it to the tiles' bounds.
+                .frame(maxWidth: .infinity)
+                .padding(.top, 3)
                 .padding(.bottom, 8)
             }
             .scrollIndicators(.never)
