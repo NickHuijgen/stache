@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Small in-memory cache of image-clip thumbnails (decision 033). Thumbnails are decoded with
 /// ImageIO off the main actor, only when a row appears, and the cache is size-limited so idle
-/// memory stays inside the SPEC §7 budget.
+/// memory stays inside the idle-memory budget (CLAUDE.md).
 @MainActor
 final class ClipThumbnailCache {
     static let shared = ClipThumbnailCache()

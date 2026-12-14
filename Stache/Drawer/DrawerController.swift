@@ -19,7 +19,7 @@ final class DrawerController {
 
     private enum State { case hidden, showing, shown, hiding }
 
-    /// Open latency (SPEC §7 budget: < 100 ms from trigger to first frame). Visible in Instruments
+    /// Open latency (budget: < 100 ms from trigger to first frame, see CLAUDE.md). Visible in Instruments
     /// (os_signpost, category "Drawer") and in Console / `log show` as a debug message.
     private static let signposter = OSSignposter(subsystem: "app.stache.Stache", category: "Drawer")
     private static let logger = Logger(subsystem: "app.stache.Stache", category: "Drawer")

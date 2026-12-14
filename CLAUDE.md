@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-Stache is a lightweight native macOS menu-bar app: a drawer that slides down from the top of the screen with a clipboard history and a markdown scratchpad. The full spec is in `docs/SPEC.md`. Read it before starting a milestone.
+Stache is a lightweight native macOS menu-bar app: a drawer that slides down from the top of the screen with a clipboard history and markdown notes. `README.md` describes what it does; `docs/decisions/` records how and why. Read the decisions for the area you're changing before you start.
 
 ## Rules
 - Swift 6, strict concurrency. SwiftUI for views, AppKit where needed (`NSPanel`, `NSStatusItem`, `NSTextView`).
 - Target macOS 27 only, arm64 only. Do not add availability checks or backwards-compatibility code.
 - **No third-party dependencies.** Ask before adding any package.
-- Lightweight first: no networking, no background work beyond the 0.5 s pasteboard poll, no per-keystroke full-document work. Keep the budgets in SPEC §7.
+- Lightweight first: no networking, no background work beyond the 0.5 s pasteboard poll, no per-keystroke full-document work. Stay within the performance budgets: app bundle < 5 MB, idle memory < 40 MB, idle CPU ~0%, drawer open < 100 ms, no visible lag typing in a 5,000-line note. Measure as in `docs/lessons/014-measuring-budgets.md`.
 - Never hand-edit `.xcodeproj`. Change `project.yml` and run `xcodegen generate`.
 - Code shared by the app and the `stache` command lives in `Shared/` (compiled into both targets). The command never writes notes itself: it drops requests in the inbox for the app (decision 038).
 - Keep logic testable: pasteboard access behind the `PasteboardReading` protocol; markdown styling as pure functions returning attribute ranges.
@@ -21,7 +21,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - CI runner (self-hosted on this Mac): `~/actions-runner-stache/run.sh`. See the workflow rule below.
 
 ## Workflow
-- Work one milestone (SPEC §11) per branch and PR. Never commit directly to `main`.
+- Work one feature per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
 - **Before pushing a branch or opening a PR, make sure the CI runner is running.** The user will not start it themselves. Check with `pgrep -f Runner.Listener`; if nothing is printed, start `~/actions-runner-stache/run.sh` as a background command (it keeps running until the session ends). Without it, PR checks sit in "queued" forever. Details: `docs/lessons/003-ci-self-hosted-runner.md`.
 - **Keep the README in sync.** The README is the public description of Stache. When a PR changes anything it describes, update the README in the same PR. That covers features, shortcuts, settings and defaults, requirements, install or signing steps, `make` targets, the `stache` command, file locations, the Claude Code integration, and the "Lightweight and private" claims.

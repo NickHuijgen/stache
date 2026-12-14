@@ -4,7 +4,7 @@ import Foundation
 /// as ranges (UTF-16 offsets, like `NSString`/`NSRange`). Turning styles into fonts and
 /// colours happens in `MarkdownTheme`, and wiring to the text view in `MarkdownTextView`.
 ///
-/// Supported (SPEC §6.2): `#`–`###` headings, `**bold**`/`__bold__`, `*italic*`/`_italic_`,
+/// Supported: `#`–`###` headings, `**bold**`/`__bold__`, `*italic*`/`_italic_`,
 /// `~~strike~~`, `` `code` ``, fenced ``` blocks, `-`/`*`/`+`/`1.` lists, `- [ ]`/`- [x]`
 /// checkboxes, `> quotes`, `[text](url)` links, and backslash escapes.
 enum MarkdownStyler {

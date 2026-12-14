@@ -1,6 +1,6 @@
 import Foundation
 
-/// One clipboard history entry (SPEC §5.3): text, or an image (decision 033).
+/// One clipboard history entry : text, or an image (decision 033).
 ///
 /// Image fields are optional so history files written before images existed still decode.
 struct Clip: Codable, Identifiable, Equatable, Sendable {

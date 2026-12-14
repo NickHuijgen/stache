@@ -1,7 +1,7 @@
 import Observation
 import ServiceManagement
 
-/// Launch at login via `SMAppService.mainApp` (SPEC §3). Works best when Stache runs from
+/// Launch at login via `SMAppService.mainApp`. Works best when Stache runs from
 /// /Applications (`make install`), so the registered path stays stable.
 ///
 /// One shared, observable state for the status item menu and the Settings window, so both always

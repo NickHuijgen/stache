@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure rules deciding whether a pasteboard change is stored (SPEC §5.1).
+/// Pure rules deciding whether a pasteboard change is stored.
 ///
 /// Contents are read lazily: everything that can be decided from type identifiers
 /// and the frontmost app is checked first, so skipped items are never read.
