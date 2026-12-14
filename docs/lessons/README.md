@@ -24,3 +24,4 @@ Each lesson: what happened, why, what to do.
 | 018 | [Local `xcodebuild test` needs a generated Info.plist for the test target](018-test-target-info-plist.md) | Toolchain | 2026-12-13 |
 | 019 | [Scrolling a SwiftUI list to the top: use `ScrollPosition`, not a marker view](019-scroll-to-top.md) | SwiftUI | 2026-12-13 |
 | 020 | [Checking the drawer UI from the terminal](020-checking-the-drawer-ui.md) | Testing | 2026-12-13 |
+| 021 | [A command-line target named like the app breaks `@testable import`](021-cli-target-module-name.md) | Toolchain | 2026-12-14 |

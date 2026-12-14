@@ -22,6 +22,11 @@ private final class FakeEditor: NoteEditor {
 
     func focus() { focusCount += 1 }
 
+    func append(_ text: String) {
+        string = NoteText.appending(text, to: string)
+        document?.noteEdited()
+    }
+
     /// Simulates typing.
     func type(_ text: String) {
         string = text
@@ -35,9 +40,11 @@ struct NotesLibraryTests {
     private var notesDirectory: URL { root.appending(path: "Notes") }
     private var legacyURL: URL { root.appending(path: "scratchpad.md") }
     private var trashDirectory: URL { root.appending(path: "Trash") }
+    private var inboxDirectory: URL { root.appending(path: "Inbox") }
 
     private func makeLibrary() -> NotesLibrary {
-        let library = NotesLibrary(directory: notesDirectory, legacyURL: legacyURL, trashDirectory: trashDirectory)
+        let library = NotesLibrary(directory: notesDirectory, legacyURL: legacyURL, trashDirectory: trashDirectory,
+                                   inboxDirectory: inboxDirectory)
         library.watchFiles = false
         library.indexSaveDelay = .seconds(60)
         return library
@@ -389,5 +396,147 @@ struct NotesLibraryTests {
         let ordered = NotesLibrary.ordered(files, index: index)
         #expect(ordered.map(\.id) == [c, b, a])
         #expect(ordered.map(\.title) == ["C", "", "A"])
+    }
+
+    // MARK: - Requests from the `stache` command (decision 038)
+
+    private func submit(_ request: NoteRequest) throws {
+        _ = try request.submit(to: inboxDirectory)
+    }
+
+    private func inboxIsEmpty() -> Bool {
+        ((try? FileManager.default.contentsOfDirectory(atPath: inboxDirectory.path)) ?? []).isEmpty
+    }
+
+    @Test func addRequestsMadeWhileQuitArriveOnLoadAsNewNotesOnTop() async throws {
+        try submit(NoteRequest(action: .add, title: "  Deploy steps ", body: "1. build\n2. ship"))
+        let library = makeLibrary()
+        await library.load()
+
+        let note = try #require(library.notes.first)
+        #expect(note.title == "Deploy steps")
+        #expect(note.preview == "build")
+        #expect(note.isNew)
+        #expect(try contents(note.id) == "1. build\n2. ship")
+        #expect(inboxIsEmpty())
+        // The open note doesn't change.
+        #expect(library.selectedID != note.id)
+    }
+
+    @Test func newFlagIsSavedAndClearedWhenTheNoteIsOpened() async throws {
+        let library = makeLibrary()
+        await library.load()
+        try submit(NoteRequest(action: .add, title: "From Claude", body: "hi"))
+        await library.processInbox()
+        let id = try #require(library.notes.first?.id)
+        // Written before the request is removed, so the command can read it right away.
+        #expect(await library.folder.readIndex()?.unread == [id])
+        #expect(await library.folder.readIndex()?.title(for: id) == "From Claude")
+
+        let reopened = makeLibrary()
+        await reopened.load()
+        #expect(reopened.notes.first { $0.id == id }?.isNew == true)
+        reopened.select(id)
+        await reopened.waitUntilOpened()
+        #expect(reopened.notes.first { $0.id == id }?.isNew == false)
+        await reopened.save()
+        #expect(await reopened.folder.readIndex()?.unread == nil)
+    }
+
+    @Test func appendToANoteThatIsNotOpenWritesItsFile() async throws {
+        let id = UUID()
+        try ScratchpadFile.writeBlocking("- milk", to: file(id))
+        let open = UUID()
+        try ScratchpadFile.writeBlocking("other", to: file(open))
+        try NotesFolder.writeIndexBlocking(
+            NotesIndex(order: [open, id], selected: open, titles: [id.uuidString: "Groceries", open.uuidString: ""]),
+            to: notesDirectory.appending(path: "index.json"))
+        try submit(NoteRequest(action: .append, title: "Groceries", body: "- eggs", noteID: id))
+
+        let library = makeLibrary()
+        await library.load()
+        #expect(try contents(id) == "- milk\n- eggs")
+        #expect(library.notes.first { $0.id == id }?.isNew == true)
+        #expect(library.notes.count == 2)
+    }
+
+    @Test func appendToTheOpenNoteGoesThroughTheEditor() async throws {
+        let library = makeLibrary()
+        let editor = FakeEditor()
+        library.attach(editor)
+        await library.load()
+        let id = try #require(library.selectedID)
+        editor.type("typed, not saved yet\n")
+
+        try submit(NoteRequest(action: .append, title: "", body: "added", noteID: id))
+        await library.processInbox()
+        #expect(editor.string == "typed, not saved yet\nadded")
+        await library.save()
+        #expect(try contents(id) == "typed, not saved yet\nadded")
+    }
+
+    @Test func appendToADeletedNoteMakesANewNoteWithTheSameID() async throws {
+        let library = makeLibrary()
+        await library.load()
+        let id = UUID()
+        try submit(NoteRequest(action: .append, title: "Gone", body: "kept", noteID: id))
+        await library.processInbox()
+        #expect(library.notes.first?.id == id)
+        #expect(library.notes.first?.title == "Gone")
+        #expect(library.notes.first?.isNew == true)
+        #expect(library.notes.count == 2)
+    }
+
+    @Test func addUsesTheRequestedIDAndIsAppliedOnlyOnce() async throws {
+        let library = makeLibrary()
+        await library.load()
+        let id = UUID()
+        let request = NoteRequest(action: .add, title: "Once", body: "body", noteID: id)
+        try submit(request)
+        await library.processInbox()
+        try submit(request) // e.g. replayed after a crash
+        await library.processInbox()
+        #expect(library.notes.filter { $0.id == id }.count == 1)
+        #expect(library.notes.count == 2)
+        #expect(try contents(id) == "body")
+    }
+
+    @Test func notesWithTheSameTitleAreAddressedByID() async throws {
+        let library = makeLibrary()
+        await library.load()
+        let first = UUID(), second = UUID()
+        try submit(NoteRequest(action: .add, title: "Same", body: "one", noteID: first))
+        try submit(NoteRequest(action: .add, title: "Same", body: "two", noteID: second))
+        try submit(NoteRequest(action: .append, title: "Same", body: "more", noteID: first))
+        await library.processInbox()
+        #expect(try contents(first) == "one\nmore")
+        #expect(try contents(second) == "two")
+    }
+
+    @Test func unreadableRequestsAreRemoved() async throws {
+        try FileManager.default.createDirectory(at: inboxDirectory, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: inboxDirectory.appending(path: "0-bad.json"))
+        let library = makeLibrary()
+        await library.load()
+        #expect(inboxIsEmpty())
+        #expect(library.lastError != nil)
+        #expect(library.notes.count == 1)
+    }
+
+    @Test func requestsAreAppliedInTheOrderTheyWereMade() async throws {
+        let id = UUID()
+        try ScratchpadFile.writeBlocking("", to: file(id))
+        try NotesFolder.writeIndexBlocking(NotesIndex(order: [id], selected: nil, titles: [id.uuidString: "Log"]),
+                                           to: notesDirectory.appending(path: "index.json"))
+        let library = makeLibrary()
+        await library.load()
+        let start = Date()
+        for (offset, line) in ["one", "two", "three"].enumerated() {
+            _ = try NoteRequest(action: .append, title: "Log", body: line + "\n", noteID: id)
+                .submit(to: inboxDirectory, now: start.addingTimeInterval(Double(offset)))
+        }
+        await library.processInbox()
+        // It's the open note: saved before the requests are removed, like the index.
+        #expect(try contents(id) == "one\ntwo\nthree\n")
     }
 }

@@ -1,17 +1,5 @@
 import Foundation
 
-/// Tab order, selection and titles, stored next to the notes as `index.json` (decision 036).
-/// The `.md` files hold only the body.
-struct NotesIndex: Codable, Equatable, Sendable {
-    var order: [UUID] = []
-    var selected: UUID?
-    /// Title per note id (`uuidString` keys, so the JSON stays an object). Every known note has
-    /// an entry, "" when untitled; a note without one gets its leading heading adopted on load.
-    var titles: [String: String]? = nil
-
-    func title(for id: UUID) -> String? { titles?[id.uuidString] }
-}
-
 /// What the sidebar needs from a note file, read at launch.
 struct NoteFileInfo: Equatable, Sendable {
     let id: UUID
@@ -27,9 +15,7 @@ actor NotesFolder {
     nonisolated let directory: URL
 
     nonisolated static var defaultDirectory: URL {
-        URL.applicationSupportDirectory
-            .appending(path: "Stache", directoryHint: .isDirectory)
-            .appending(path: "Notes", directoryHint: .isDirectory)
+        StachePaths.notes
     }
 
     /// Where deleted notes go: nil for the macOS Trash. Tests use a folder, so they don't
@@ -42,17 +28,16 @@ actor NotesFolder {
     }
 
     nonisolated var indexURL: URL {
-        directory.appending(path: "index.json", directoryHint: .notDirectory)
+        StachePaths.index(in: directory)
     }
 
     nonisolated func fileURL(for id: UUID) -> URL {
-        directory.appending(path: "\(id.uuidString).md", directoryHint: .notDirectory)
+        StachePaths.noteFile(id, in: directory)
     }
 
     /// The index, or nil if there is none yet (first launch with notes).
     func readIndex() -> NotesIndex? {
-        guard let data = try? Data(contentsOf: indexURL) else { return nil }
-        return try? JSONDecoder().decode(NotesIndex.self, from: data)
+        NotesIndex.read(from: indexURL)
     }
 
     func writeIndex(_ index: NotesIndex) throws {
@@ -122,6 +107,14 @@ actor NotesFolder {
 
     func write(_ text: String, to id: UUID) throws {
         try ScratchpadFile.writeBlocking(text, to: fileURL(for: id))
+    }
+
+    /// Adds `body` to the end of a note that isn't open in the editor (decision 038).
+    /// Returns the new text.
+    func append(_ body: String, to id: UUID) throws -> String {
+        let text = NoteText.appending(body, to: try read(id) ?? "")
+        try write(text, to: id)
+        return text
     }
 
     /// Creates an empty file for a note that has none yet (a new note that only got a title),

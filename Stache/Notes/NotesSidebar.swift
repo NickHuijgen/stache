@@ -74,6 +74,8 @@ private struct NoteDropDelegate: DropDelegate {
 struct NotesToolbar: View {
     let axis: Axis
     let sidebarShown: Bool
+    /// A dot on the toggle while the list is hidden and holds a new note (decision 038).
+    var hasNewNotes = false
     let onToggleSidebar: () -> Void
     let onNewNote: () -> Void
 
@@ -83,6 +85,11 @@ struct NotesToolbar: View {
         layout {
             Button(action: onToggleSidebar) {
                 Image(systemName: "sidebar.left")
+                    .overlay(alignment: .topTrailing) {
+                        if hasNewNotes {
+                            Circle().fill(Color.accentColor).frame(width: 6, height: 6).offset(x: 3, y: -2)
+                        }
+                    }
             }
             .help(sidebarShown ? "Hide notes list (⌥⌘S)" : "Show notes list (⌥⌘S)")
 
@@ -107,7 +114,8 @@ struct NotesRail: View {
     var body: some View {
         // Same insets as the sidebar header, so the toggle stays exactly in place.
         VStack(alignment: .leading) {
-            NotesToolbar(axis: .vertical, sidebarShown: false, onToggleSidebar: onExpand) {
+            NotesToolbar(axis: .vertical, sidebarShown: false,
+                         hasNewNotes: library.notes.contains(where: \.isNew), onToggleSidebar: onExpand) {
                 library.createNote()
             }
             Spacer()
@@ -132,10 +140,19 @@ struct NoteRow: View {
             if isRenaming {
                 NoteRenameField(note: note)
             } else {
-                Text(note.isUntitled ? NoteItem.untitledLabel : note.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(note.isUntitled ? .secondary : .primary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if note.isNew {
+                        // Added or changed by the `stache` command; cleared when opened (decision 038).
+                        Circle()
+                            .fill(Color.accentColor)
+                            .frame(width: 7, height: 7)
+                            .help("New: not opened yet")
+                    }
+                    Text(note.isUntitled ? NoteItem.untitledLabel : note.title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(note.isUntitled ? .secondary : .primary)
+                        .lineLimit(1)
+                }
             }
             HStack(spacing: 6) {
                 Text(NoteDateText.string(for: note.modified, now: now))

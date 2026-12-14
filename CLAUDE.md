@@ -8,6 +8,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - **No third-party dependencies.** Ask before adding any package.
 - Lightweight first: no networking, no background work beyond the 0.5 s pasteboard poll, no per-keystroke full-document work. Keep the budgets in SPEC §7.
 - Never hand-edit `.xcodeproj`. Change `project.yml` and run `xcodegen generate`.
+- Code shared by the app and the `stache` command lives in `Shared/` (compiled into both targets). The command never writes notes itself: it drops requests in the inbox for the app (decision 038).
 - Keep logic testable: pasteboard access behind the `PasteboardReading` protocol; markdown styling as pure functions returning attribute ranges.
 - Write unit tests for `ClipStore`, clipboard filtering, and `MarkdownStyler`.
 
@@ -15,7 +16,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Generate project: `xcodegen generate`
 - Build: `xcodebuild -scheme Stache -configuration Debug build`
 - Test: `xcodebuild -scheme Stache test`
-- Install locally: `make install` (copies the Release build to /Applications)
+- Install locally: `make install` (copies the Release build to /Applications, links the `stache` command into `~/.local/bin`, and copies the Claude Code skill from `Integrations/claude-code/`)
 - CI runner (self-hosted on this Mac): `~/actions-runner-stache/run.sh`. See the workflow rule below.
 
 ## Workflow

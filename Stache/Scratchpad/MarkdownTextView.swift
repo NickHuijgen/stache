@@ -129,6 +129,16 @@ struct MarkdownTextView: NSViewRepresentable {
             textView.scrollRangeToVisible(textView.selectedRange())
         }
 
+        func append(_ text: String) {
+            guard let textView, let storage = textView.textStorage else { return }
+            let addition = NoteText.addition(text, after: storage.string)
+            let end = NSRange(location: storage.length, length: 0)
+            // Through the text view, so it is undoable, restyled and saved like typing.
+            guard textView.shouldChangeText(in: end, replacementString: addition) else { return }
+            storage.replaceCharacters(in: end, with: addition)
+            textView.didChangeText()
+        }
+
         // MARK: NSTextStorageDelegate
 
         /// Re-styles only the paragraphs the edit touched (plus any whose fence state changed).

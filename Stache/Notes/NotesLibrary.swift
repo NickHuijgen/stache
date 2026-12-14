@@ -8,6 +8,8 @@ struct NoteItem: Identifiable, Equatable, Sendable {
     var title: String
     var preview: String
     var modified: Date
+    /// Changed by the `stache` command and not opened since: the sidebar shows a dot (decision 038).
+    var isNew = false
 
     var isUntitled: Bool { title.allSatisfy(\.isWhitespace) }
 
@@ -25,6 +27,8 @@ protocol NoteEditor: AnyObject {
     func show(_ document: ScratchpadDocument, selection: NSRange?)
     var selectedRange: NSRange { get }
     func focus()
+    /// Adds text to the end of the shown note as an undoable edit (`stache note append`).
+    func append(_ text: String)
 }
 
 /// All notes (the sidebar tabs) and the one open in the editor (decision 036).
@@ -47,6 +51,7 @@ final class NotesLibrary {
 
     @ObservationIgnored weak var editor: NoteEditor?
     @ObservationIgnored let folder: NotesFolder
+    @ObservationIgnored let inbox: NoteInbox
     @ObservationIgnored var watchFiles = true
     @ObservationIgnored var indexSaveDelay: Duration = .milliseconds(500)
 
@@ -58,13 +63,18 @@ final class NotesLibrary {
     @ObservationIgnored private var selections: [UUID: NSRange] = [:]
     @ObservationIgnored private var switchTask: Task<Void, Never>?
     @ObservationIgnored private var indexSaveTask: Task<Void, Never>?
+    /// Applies inbox requests one batch at a time, in order.
+    @ObservationIgnored private var inboxTask: Task<Void, Never>?
+    @ObservationIgnored private var inboxWatcher: FolderWatcher?
 
     init(
         directory: URL = NotesFolder.defaultDirectory,
         legacyURL: URL? = ScratchpadDocument.legacyURL,
-        trashDirectory: URL? = nil
+        trashDirectory: URL? = nil,
+        inboxDirectory: URL = StachePaths.inbox
     ) {
         folder = NotesFolder(directory: directory, trashDirectory: trashDirectory)
+        inbox = NoteInbox(directory: inboxDirectory)
         self.legacyURL = legacyURL
     }
 
@@ -96,6 +106,13 @@ final class NotesLibrary {
         if index != self.index || !FileManager.default.fileExists(atPath: folder.indexURL.path) {
             await writeIndex()
         }
+        // Requests made while Stache wasn't running, then any that arrive from now on.
+        if watchFiles {
+            inboxWatcher = FolderWatcher(directory: inbox.directory) { [weak self] in
+                Task { @MainActor [weak self] in await self?.processInbox() }
+            }
+        }
+        await processInbox()
     }
 
     /// Notes in index order with their titles; files missing from the index (added elsewhere)
@@ -106,9 +123,10 @@ final class NotesLibrary {
         let extra = files.filter { !known.contains($0.id) }.sorted { $0.modified > $1.modified }
         var seen = Set<UUID>()
         let indexed = index.order.compactMap { id in seen.insert(id).inserted ? byID[id] : nil }
+        let unread = Set(index.unread ?? [])
         return (extra + indexed).map {
             NoteItem(id: $0.id, title: $0.adoptedTitle ?? index.title(for: $0.id) ?? "",
-                     preview: $0.preview, modified: $0.modified)
+                     preview: $0.preview, modified: $0.modified, isNew: unread.contains($0.id))
         }
     }
 
@@ -120,7 +138,11 @@ final class NotesLibrary {
 
     /// Opens a note in the editor. `focusEditor` moves the cursor into it once it's shown.
     func select(_ id: UUID, focusEditor: Bool = false) {
-        guard notes.contains(where: { $0.id == id }) else { return }
+        guard let position = notes.firstIndex(where: { $0.id == id }) else { return }
+        if notes[position].isNew {
+            notes[position].isNew = false
+            scheduleIndexSave()
+        }
         guard id != selectedID else {
             if focusEditor { editor?.focus() }
             return
@@ -271,13 +293,90 @@ final class NotesLibrary {
         scheduleIndexSave()
     }
 
+    // MARK: - Requests from the `stache` command (decision 038)
+
+    /// Applies every request waiting in the inbox, oldest first, and removes it.
+    /// Calls that arrive while a batch runs queue up behind it.
+    func processInbox() async {
+        let previous = inboxTask
+        let task = Task { [weak self] in
+            await previous?.value
+            await self?.applyPendingRequests()
+        }
+        inboxTask = task
+        await task.value
+    }
+
+    /// Requests are removed only after the index (and the open note, if it changed) are on disk:
+    /// the command waits for the removal, so once it reports "Done" a `list` or `read` sees the change.
+    private func applyPendingRequests() async {
+        guard isLoaded else { return }
+        let pending = await inbox.pending()
+        guard !pending.isEmpty else { return }
+        var touchedActive = false
+        for (_, request) in pending {
+            if let request {
+                touchedActive = await apply(request) || touchedActive
+            } else {
+                lastError = "Ignored a note request Stache couldn't read."
+            }
+        }
+        if touchedActive { await active?.save() }
+        indexSaveTask?.cancel()
+        await writeIndex()
+        for (url, _) in pending { await inbox.remove(url) }
+    }
+
+    /// Applies one request. Returns whether it changed the open note.
+    private func apply(_ request: NoteRequest) async -> Bool {
+        let title = NoteSummary.cleanTitle(request.title).trimmingCharacters(in: .whitespaces)
+        let id = request.noteID ?? UUID()
+        guard let position = notes.firstIndex(where: { $0.id == id }) else {
+            // A new note, or an append to a note that was deleted since: a new note keeps the text,
+            // under the same id, so later appends still find it.
+            await addNote(id: id, title: title, body: request.body)
+            return false
+        }
+        // The same add again (a request applied twice after a crash) changes nothing.
+        guard request.action == .append else { return false }
+        let isActive = id == activeID && active != nil
+        if isActive, let active {
+            if let editor { editor.append(request.body) } else { active.append(request.body) }
+        } else {
+            do {
+                let text = try await folder.append(request.body, to: id)
+                notes[position].preview = NoteSummary.preview(of: text)
+            } catch {
+                lastError = "Couldn't add to the note: \(error.localizedDescription)"
+                return false
+            }
+        }
+        notes[position].modified = Date()
+        notes[position].isNew = true
+        return isActive
+    }
+
+    private func addNote(id: UUID, title: String, body: String) async {
+        do {
+            // The file first, so the index never lists a note that has none.
+            try await folder.write(body, to: id)
+        } catch {
+            lastError = "Couldn't add the note: \(error.localizedDescription)"
+            return
+        }
+        notes.insert(NoteItem(id: id, title: title, preview: NoteSummary.preview(of: body),
+                              modified: Date(), isNew: true), at: 0)
+    }
+
     // MARK: - Saving
 
     var index: NotesIndex {
-        NotesIndex(
+        let unread = notes.filter(\.isNew).map(\.id)
+        return NotesIndex(
             order: notes.map(\.id),
             selected: selectedID,
-            titles: Dictionary(uniqueKeysWithValues: notes.map { ($0.id.uuidString, $0.title) })
+            titles: Dictionary(uniqueKeysWithValues: notes.map { ($0.id.uuidString, $0.title) }),
+            unread: unread.isEmpty ? nil : unread
         )
     }
 

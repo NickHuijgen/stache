@@ -94,6 +94,13 @@ final class ScratchpadDocument {
         }
     }
 
+    /// Adds text to the end while no editor shows this note (`stache note append`, decision 038).
+    /// When an editor shows it, the editor appends instead, so the change is undoable.
+    func append(_ body: String) {
+        text = NoteText.appending(body, to: currentText)
+        noteEdited()
+    }
+
     /// Saves now if there are unsaved edits (file I/O happens off the main actor).
     func save() async {
         saveTask?.cancel()

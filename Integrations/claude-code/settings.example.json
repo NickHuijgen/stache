@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(stache copy:*)",
+      "Bash(stache note add:*)",
+      "Bash(stache note append:*)",
+      "Bash(stache --help)"
+    ],
+    "ask": [
+      "Bash(stache note list:*)",
+      "Bash(stache note read:*)"
+    ],
+    "deny": [
+      "Read(~/Library/Application Support/Stache/**)"
+    ]
+  }
+}

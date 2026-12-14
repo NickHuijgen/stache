@@ -24,6 +24,15 @@ targets:
     platform: macOS
     sources:
       - path: Stache
+      - path: Shared
+    dependencies:
+      # The `stache` command ships inside the app; `make install` links it onto the PATH.
+      - target: StacheCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: Stache/Resources/Info.plist
       properties:
@@ -35,6 +44,21 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.stache.Stache
         CODE_SIGN_STYLE: Automatic
         ENABLE_HARDENED_RUNTIME: YES
+
+  StacheCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: StacheCLI
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: stache
+        PRODUCT_MODULE_NAME: StacheCLI
+        PRODUCT_BUNDLE_IDENTIFIER: app.stache.cli
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
 
   StacheTests:
     type: bundle.unit-test
