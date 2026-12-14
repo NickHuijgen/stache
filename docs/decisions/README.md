@@ -1,7 +1,7 @@
 # Decisions
 
 Architectural and feature decisions for Stache, one file per decision (context → decision → why → consequences).
-The spec (`docs/SPEC.md`) describes the plan; these files record what we chose and why, including where we deviate from or refine the spec.
+These files record what we chose and why. The original v1 spec (`docs/SPEC.md`) was retired in decision 045; older decisions still cite its sections ("SPEC §5.1"), which you can read in git history.
 
 To change a decision, don't edit history: add a new file and mark the old one **Superseded by NNN**.
 
@@ -49,3 +49,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 042 | [Pinning and searching notes](042-note-pins-and-search.md) | Feature | Accepted 2026-12-14 |
 | 043 | [Drawer opacity: a tint over the frosted material, as a setting](043-drawer-opacity.md) | Feature | Accepted 2026-12-14 |
 | 044 | [Collapsing the notes list animates, and the rail shows the notes](044-collapsed-sidebar-rail.md) | Feature | Accepted 2026-12-14 |
+| 045 | [The spec is retired; README and decisions describe Stache](045-remove-spec.md) | Process | Accepted 2026-12-14 |

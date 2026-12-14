@@ -1,6 +1,6 @@
 import Foundation
 
-/// Apps whose copies are never stored (SPEC §5.1). Editable in Settings (M4).
+/// Apps whose copies are never stored (decision 030). Editable in Settings (M4).
 enum ExclusionList {
     static let defaultsKey = "excludedBundleIDs"
 

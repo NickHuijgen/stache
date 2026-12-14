@@ -188,7 +188,6 @@ make screenshot  # retake docs/images/drawer.png with demo data
   - `Shared/`: code compiled into both.
   - `StacheTests/`: unit tests.
 - **Docs:**
-  - [`docs/SPEC.md`](docs/SPEC.md): the original spec.
   - [`docs/decisions/`](docs/decisions/): why things work the way they do.
   - [`docs/lessons/`](docs/lessons/): pitfalls we hit (Xcode, signing, Swift 6 concurrency, macOS APIs).
 - [`CLAUDE.md`](CLAUDE.md) holds the project rules for working on Stache with Claude Code.

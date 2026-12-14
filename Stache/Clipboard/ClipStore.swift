@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The clipboard history (SPEC §5.3): newest first, max 50 unpinned items plus up to
+/// The clipboard history (decision 020): newest first, max 50 unpinned items plus up to
 /// 20 pins, deduplicated by plain text, persisted as JSON with a debounced save.
 @Observable
 @MainActor

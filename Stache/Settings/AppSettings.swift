@@ -1,6 +1,6 @@
 import Foundation
 
-/// All user settings (SPEC §8), stored in `UserDefaults`. SwiftUI views bind to the same keys
+/// All user settings (decision 030), stored in `UserDefaults`. SwiftUI views bind to the same keys
 /// with `@AppStorage`; non-view code reads them through these clamped accessors.
 enum AppSettings {
     enum Key {

@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// Pasteboard privacy state (SPEC §5.2), mapped from `NSPasteboard.AccessBehavior`.
+/// Pasteboard privacy state (decision 019), mapped from `NSPasteboard.AccessBehavior`.
 enum ClipboardAccess: Equatable, Sendable {
     /// "Always allow": capture normally.
     case allowed

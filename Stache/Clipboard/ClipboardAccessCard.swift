@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Onboarding card shown at the top of the clipboard list while pasteboard access is
-/// not "Always Allow" (SPEC §5.2). Polling is stopped in these states.
+/// not "Always Allow" (decision 019). Polling is stopped in these states.
 struct ClipboardAccessCard: View {
     let access: ClipboardAccess
     let onRequestAccess: () -> Void

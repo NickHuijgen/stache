@@ -1,6 +1,6 @@
 import AppKit
 
-/// Writes a clip back to the general pasteboard (SPEC §5.4).
+/// Writes a clip back to the general pasteboard (decisions 009, 021).
 @MainActor
 enum ClipboardWriter {
     /// - Parameter plainOnly: ⌥-click / ⌥-Return: write only `.string` (no RTF). Ignored for images.

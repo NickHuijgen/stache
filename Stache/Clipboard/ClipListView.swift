@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Left pane of the drawer: search, privacy card, the current clip (editable), pinned + recent clips
-/// (SPEC §5.4, decision 032).
+/// (decisions 022, 032).
 struct ClipListView: View {
     @Environment(ClipStore.self) private var store
     @Environment(ClipboardMonitor.self) private var monitor
