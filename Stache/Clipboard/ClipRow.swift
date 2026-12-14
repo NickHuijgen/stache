@@ -71,20 +71,27 @@ struct ClipRow: View {
               : "Click to copy and edit · ⌥-click: plain text · Return: copy and close")
     }
 
+    /// Same size and hit area as the notes sidebar's pin button (`NoteRow.pinButton`).
     private var actions: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             Button(action: onTogglePin) {
                 Image(systemName: clip.pinned ? "pin.slash" : "pin")
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
             }
             .help(clip.pinned ? "Unpin (⌘P)" : "Pin (⌘P)")
             Button(action: onDelete) {
                 Image(systemName: "trash")
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
             }
             .help("Delete (⌘⌫)")
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .font(.caption)
+        .font(.system(size: 12))
+        // The buttons are taller than the age label they replace: keep the row from growing.
+        .padding(.vertical, -4)
     }
 
     /// First lines of the clip, without leading blank lines, capped for cheap layout.
