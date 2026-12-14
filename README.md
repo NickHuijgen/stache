@@ -13,6 +13,7 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
   - Password managers are skipped by default, and you can pause capturing at any time.
 - **Notes.**
   - Several markdown notes in a collapsible sidebar, styled as you type: headings, lists, checkboxes, code and links.
+  - Pin the ones you use most, and search them by title.
   - Each note is a plain `.md` file.
 - **Command line and Claude Code.** A `stache` command puts text on the clipboard and adds to notes, with a ready-made skill for [Claude Code](https://claude.com/claude-code).
 
@@ -33,12 +34,9 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
 
 **It stays out of the way.** Measured on an Apple Silicon MacBook Pro:
 
-| | |
-|---|---|
-| App size | about 2 MB |
-| Memory while idle | about 30 MB |
-| CPU while idle | about 0.1 s per minute (the clipboard check) |
-| Opening the drawer | under 25 ms |
+- **App size:** about 2 MB
+- **Memory while idle:** about 30 MB
+- **CPU while idle:** about 0.1 s per minute (the clipboard check)
 
 There are no third-party dependencies, and there's no background work besides the clipboard check. The `stache` command only runs when you (or Claude Code) call it.
 
@@ -120,15 +118,24 @@ Keyboard shortcuts work while the search field has focus:
 |---|---|
 | ⌘N | New note |
 | ⌃Tab / ⌃⇧Tab, or ⇧⌘] / ⇧⌘[ | Next / previous note |
-| ⌥⌘S | Show or hide the notes list |
+| ⌥⌘S | Show or hide the notes list (hidden, it shrinks to a slim rail of note initials you can click) |
 | ⌘F | Find |
 | ⌘-click | Open a link |
 
-Drag notes in the sidebar to reorder them; double-click a title to rename. Deleting a note moves it to the Trash as `<Title>.md`, so you can get it back with Finder's **Put Back**.
+Drag notes in the sidebar to reorder them; double-click a title to rename.
+
+**Pinning:** hover over a note and click the pin, or right-click → **Pin**.
+- Pinned notes stay in a **Pinned** section at the top, at most 20 of them.
+- They reorder among themselves.
+- New notes go below the pins.
+
+**Searching:** the **Search notes** field filters the list by title. Pasting a note's exact ID, as printed by `stache note list`, finds that note.
+- ↑ / ↓ open the previous or next match.
+- Return moves the cursor into the open note. Deleting a note moves it to the Trash as `<Title>.md`, so you can get it back with Finder's **Put Back**.
 
 ### Settings
 
-Drawer height, gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
+Drawer height and opacity (how much of what's behind the drawer shows through its frosted background), gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
 
 ## The `stache` command and Claude Code
 

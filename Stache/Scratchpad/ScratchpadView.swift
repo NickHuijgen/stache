@@ -8,14 +8,21 @@ struct ScratchpadView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if collapsed {
-                NotesRail(onExpand: toggleSidebar)
-                    .transition(.opacity)
-            } else {
+            // Both stay in the view tree; the column's width animates between them while they
+            // cross-fade (decision 044). Animating on the value, not with `withAnimation`,
+            // because the setting changes through UserDefaults (also from ⌥⌘S), which a
+            // `withAnimation` transaction doesn't reach.
+            ZStack(alignment: .topLeading) {
                 NotesSidebar(onCollapse: toggleSidebar)
-                    .frame(width: 210)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                    .frame(width: Self.sidebarWidth)
+                    .opacity(collapsed ? 0 : 1)
+                    .allowsHitTesting(!collapsed)
+                NotesRail(onExpand: toggleSidebar)
+                    .opacity(collapsed ? 1 : 0)
+                    .allowsHitTesting(collapsed)
             }
+            .frame(width: collapsed ? NotesRail.width : Self.sidebarWidth, alignment: .leading)
+            .clipped()
             Divider()
             VStack(spacing: 0) {
                 NoteTitleHeader()
@@ -31,9 +38,13 @@ struct ScratchpadView: View {
             }
         }
         .clipped()
+        // On the whole row, so the editor slides along with the sidebar's edge.
+        .animation(.easeInOut(duration: 0.2), value: collapsed)
     }
 
+    static let sidebarWidth: CGFloat = 210
+
     private func toggleSidebar() {
-        withAnimation(.easeOut(duration: 0.18)) { collapsed.toggle() }
+        collapsed.toggle()
     }
 }

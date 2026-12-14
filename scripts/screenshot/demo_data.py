@@ -37,6 +37,7 @@ CLIPS = [
 CURRENT_CLIP = CLIPS[0][0]
 
 # (title, markdown body, shows the "new" dot). The first note is the one shown in the editor.
+# Notes listed in PINNED (by title) are pinned; pinned notes must come first.
 NOTES = [
     ("Release checklist",
      "Stache 1.0 goes out on **Friday**.\n\n"
@@ -54,6 +55,7 @@ NOTES = [
     ("Ideas", "- Global shortcut to open the drawer\n- Search across notes\n", False),
     ("Meeting notes", "Design review moved to Thursday.\n", False),
 ]
+PINNED = {"Release checklist"}
 
 
 def main():
@@ -73,6 +75,7 @@ def main():
         "selected": ids[0],
         "titles": {note_id: title for note_id, (title, _, _) in zip(ids, NOTES)},
         "unread": [note_id for note_id, (_, _, new) in zip(ids, NOTES) if new],
+        "pinned": [note_id for note_id, (title, _, _) in zip(ids, NOTES) if title in PINNED],
     }
     with open(os.path.join(root, 'Notes', 'index.json'), 'w') as f:
         json.dump(index, f, indent=2)

@@ -105,6 +105,7 @@ private struct ValueSlider: View {
 
 struct GeneralSettings: View {
     @AppStorage(AppSettings.Key.drawerHeight) private var drawerHeight = AppSettings.defaultDrawerHeight
+    @AppStorage(AppSettings.Key.drawerOpacity) private var drawerOpacity = AppSettings.defaultDrawerOpacity
     @AppStorage(AppSettings.Key.gestureThreshold) private var threshold = AppSettings.defaultGestureThreshold
     @AppStorage(AppSettings.Key.screenMode) private var screenMode = AppSettings.ScreenMode.pointer
 
@@ -132,6 +133,12 @@ struct GeneralSettings: View {
                     ValueSlider(value: $drawerHeight, range: AppSettings.drawerHeightRange, step: 0.05) {
                         $0.formatted(.percent.precision(.fractionLength(0)))
                     }
+                }
+                SettingsRow(label: "Opacity") {
+                    ValueSlider(value: $drawerOpacity, range: AppSettings.drawerOpacityRange, step: 0.05) {
+                        $0.formatted(.percent.precision(.fractionLength(0)))
+                    }
+                    .help("How much the drawer hides what's behind it. 0% is fully see-through frosted glass.")
                 }
                 SettingsRow(label: "Show on") {
                     Picker("", selection: $screenMode) {

@@ -10,6 +10,7 @@ SPEC §8 lists the settings but not their exact behaviour.
 | Setting | Default | Range / options | Behaviour |
 |---|---|---|---|
 | Launch at login | off | — | `SMAppService.mainApp`. If macOS needs approval, Settings shows "Open Login Items…". Also in the right-click menu. |
+| Drawer opacity | 35% | 0–80%, 5% steps | Tint of the window background colour over the frosted material; applies live (decision 043). |
 | Drawer height | 40% | 25–70% of the screen, 5% steps | Applies the next time the drawer opens. |
 | Open on | All screens (pointer) | All screens / Main screen only | "Main" = `NSScreen.screens.first` (the menu-bar screen in Displays settings). It limits both where the drawer opens and where the top-edge gesture works. |
 | Gesture sensitivity | threshold 30 pt | 12–80 pt | The UI shows *sensitivity* (Low → High), stored as the threshold mirrored within its range. Applies to both the open and the close swipe. |

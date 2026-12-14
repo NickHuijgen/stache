@@ -15,6 +15,7 @@ struct SettingsTests {
     @Test func defaultsMatchTheSpec() {
         let d = makeDefaults()
         #expect(AppSettings.drawerHeight(d) == 0.4)
+        #expect(AppSettings.drawerOpacity(d) == 0.35)
         #expect(AppSettings.gestureThreshold(d) == 30)
         #expect(AppSettings.scratchpadFontSize(d) == 14)
         #expect(AppSettings.screenMode(d) == .pointer)
@@ -25,9 +26,11 @@ struct SettingsTests {
     @Test func storedValuesAreClampedToTheirRanges() {
         let d = makeDefaults()
         d.set(5.0, forKey: AppSettings.Key.drawerHeight)
+        d.set(2.0, forKey: AppSettings.Key.drawerOpacity)
         d.set(1.0, forKey: AppSettings.Key.gestureThreshold)
         d.set(100.0, forKey: AppSettings.Key.scratchpadFontSize)
         #expect(AppSettings.drawerHeight(d) == AppSettings.drawerHeightRange.upperBound)
+        #expect(AppSettings.drawerOpacity(d) == AppSettings.drawerOpacityRange.upperBound)
         #expect(AppSettings.gestureThreshold(d) == AppSettings.gestureThresholdRange.lowerBound)
         #expect(AppSettings.scratchpadFontSize(d) == AppSettings.fontSizeRange.upperBound)
     }

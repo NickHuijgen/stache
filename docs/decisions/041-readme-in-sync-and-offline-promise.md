@@ -13,7 +13,7 @@ The user also wants the README to say Stache is lightweight and never connects t
   - no networking code;
   - it reads the clipboard only with permission and only when it changed;
   - excluded apps and items marked confidential are skipped;
-  - measured size, memory, CPU and open latency.
+  - measured size, memory and CPU use.
 
   It also says plainly what Stache does **not** protect: the data isn't encrypted by Stache, the app isn't sandboxed, and Claude Code is an online service.
 - **CLAUDE.md workflow rule:** a PR that changes anything the README describes updates the README in the same PR. If the performance numbers could change, re-measure them as in lesson 014.
