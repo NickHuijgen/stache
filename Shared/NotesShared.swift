@@ -35,6 +35,8 @@ struct NotesIndex: Codable, Equatable, Sendable {
     var titles: [String: String]? = nil
     /// Notes changed by the `stache` command that haven't been opened since (decision 038).
     var unread: [UUID]? = nil
+    /// Pinned notes (decision 042). They come first in `order`.
+    var pinned: [UUID]? = nil
 
     func title(for id: UUID) -> String? { titles?[id.uuidString] }
 

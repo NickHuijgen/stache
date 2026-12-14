@@ -33,10 +33,23 @@ DEMO=0 # 1 once $DATA holds only demo data
 BACKDROP_PID=
 
 quit_stache() {
-    osascript -e 'if application "Stache" is running then tell application "Stache" to quit' >/dev/null
+    # Right after a launch (make install) the app may not answer yet: that's not an error.
+    osascript -e 'if application "Stache" is running then tell application "Stache" to quit' >/dev/null 2>&1 || true
     for _ in $(seq 30); do pgrep -x Stache >/dev/null || return 0; sleep 0.1; done
     pkill -x Stache || true
     sleep 0.5
+}
+
+# Launches Stache and waits until it runs. Right after `make install` replaced the app,
+# macOS can refuse the first launch (error -600) while it registers the new copy: retry.
+launch_stache() {
+    for _ in $(seq 5); do
+        open -a "$APP" "$@" 2>/dev/null || true
+        for _ in $(seq 20); do pgrep -x Stache >/dev/null && return 0; sleep 0.1; done
+        sleep 1
+    done
+    echo "Couldn't launch Stache." >&2
+    return 1
 }
 
 restore() {
@@ -56,7 +69,7 @@ restore() {
     fi
     [ -f "$WORK/clipboard.txt" ] && pbcopy < "$WORK/clipboard.txt"
     rm -rf "$WORK"
-    open -a Stache
+    launch_stache
     if [ "$status" = 0 ]; then echo "Updated $OUT"; else echo "Screenshot failed; your data and settings are restored." >&2; fi
 }
 trap restore EXIT
@@ -85,7 +98,7 @@ for _ in $(seq 50); do [ -s "$WORK/geometry" ] && break; sleep 0.1; done
 rect=$(cat "$WORK/geometry")
 [ -n "$rect" ] || { echo "The backdrop helper didn't start." >&2; exit 1; }
 
-open -a Stache --args --open-drawer
+launch_stache --args --open-drawer
 sleep 3
 screencapture -x -R"$rect" "$WORK/drawer.png"
 

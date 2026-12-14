@@ -539,4 +539,88 @@ struct NotesLibraryTests {
         // It's the open note: saved before the requests are removed, like the index.
         #expect(try contents(id) == "one\ntwo\nthree\n")
     }
+
+    // MARK: - Pinning and search (decision 042)
+
+    /// A loaded library with notes titled `titles`, in that sidebar order.
+    private func libraryWith(_ titles: [String]) async throws -> (NotesLibrary, [UUID]) {
+        let ids = titles.map { _ in UUID() }
+        for id in ids { try ScratchpadFile.writeBlocking("", to: file(id)) }
+        try NotesFolder.writeIndexBlocking(
+            NotesIndex(order: ids, selected: ids[0],
+                       titles: Dictionary(uniqueKeysWithValues: zip(ids.map(\.uuidString), titles))),
+            to: notesDirectory.appending(path: "index.json"))
+        let library = makeLibrary()
+        await library.load()
+        return (library, ids)
+    }
+
+    @Test func pinningMovesANoteToTheTopAndUnpinningBelowThePins() async throws {
+        let (library, ids) = try await libraryWith(["A", "B", "C", "D"])
+        library.togglePin(ids[2])
+        library.togglePin(ids[3])
+        #expect(library.notes.map(\.title) == ["D", "C", "A", "B"])
+        #expect(library.notes.map(\.pinned) == [true, true, false, false])
+
+        library.togglePin(ids[3])
+        #expect(library.notes.map(\.title) == ["C", "D", "A", "B"])
+        #expect(library.pinnedCount == 1)
+    }
+
+    @Test func pinsAreSavedAndComeFirstOnLoad() async throws {
+        let (library, ids) = try await libraryWith(["A", "B", "C"])
+        library.togglePin(ids[1])
+        await library.save()
+        #expect(await library.folder.readIndex()?.pinned == [ids[1]])
+
+        let reopened = makeLibrary()
+        await reopened.load()
+        #expect(reopened.notes.map(\.title) == ["B", "A", "C"])
+        #expect(reopened.notes.first?.pinned == true)
+    }
+
+    @Test func pinningStopsAtTheCap() async throws {
+        let titles = (0...NotesLibrary.maxPinned).map { "Note \($0)" }
+        let (library, ids) = try await libraryWith(titles)
+        for id in ids.dropLast() { #expect(library.togglePin(id)) }
+        #expect(!library.togglePin(ids.last!))
+        #expect(library.pinnedCount == NotesLibrary.maxPinned)
+        #expect(library.notes.last?.id == ids.last)
+    }
+
+    @Test func newNotesGoBelowThePins() async throws {
+        let (library, ids) = try await libraryWith(["Pinned", "Other"])
+        library.togglePin(ids[0])
+        library.createNote()
+        #expect(library.notes.map(\.title) == ["Pinned", "", "Other"])
+
+        try submit(NoteRequest(action: .add, title: "From Claude", body: "x", noteID: UUID()))
+        await library.processInbox()
+        #expect(library.notes.map(\.title) == ["Pinned", "From Claude", "", "Other"])
+    }
+
+    @Test func notesOnlyMoveWithinTheirSection() async throws {
+        let (library, ids) = try await libraryWith(["A", "B", "C"])
+        library.togglePin(ids[0])
+        library.move(ids[1], to: ids[0]) // across sections: refused
+        #expect(library.notes.map(\.title) == ["A", "B", "C"])
+        library.move(ids[2], to: ids[1])
+        #expect(library.notes.map(\.title) == ["A", "C", "B"])
+    }
+
+    @Test func searchMatchesTitlesOrAnExactID() {
+        let a = UUID(), b = UUID(), c = UUID()
+        let notes = [
+            NoteItem(id: a, title: "Groceries", preview: "milk", modified: .now),
+            NoteItem(id: b, title: "Deploy steps", preview: "groceries are not searched", modified: .now),
+            NoteItem(id: c, title: "", preview: "", modified: .now),
+        ]
+        #expect(NotesLibrary.search("", in: notes).map(\.id) == [a, b, c])
+        #expect(NotesLibrary.search("  GROC ", in: notes).map(\.id) == [a])
+        #expect(NotesLibrary.search("e", in: notes).map(\.id) == [a, b])
+        // An exact ID, in any case, finds that note, untitled or not.
+        #expect(NotesLibrary.search(c.uuidString.lowercased(), in: notes).map(\.id) == [c])
+        // Part of an ID doesn't.
+        #expect(NotesLibrary.search(String(c.uuidString.prefix(8)), in: notes).isEmpty)
+    }
 }

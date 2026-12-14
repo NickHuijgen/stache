@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The notes list beside the editor: one row per note, like Apple Notes (decision 036).
 /// Click opens a note; double-click or Rename edits its title; drag reorders.
+/// Pinned notes sit in their own section on top; the search field filters by title or exact ID
+/// (decision 042).
 ///
 /// A hand-built list rather than `List`: in the drawer panel `List` didn't reliably redraw
 /// changed rows, its double-click action never fired, and dropping above the first row
@@ -11,38 +13,131 @@ struct NotesSidebar: View {
     let onCollapse: () -> Void
     /// The note being dragged; reordering happens live as it passes over other rows.
     @State private var dragging: UUID?
+    @State private var query = ""
 
     var body: some View {
+        let results = library.search(query)
         VStack(spacing: 0) {
             NotesToolbar(axis: .horizontal, sidebarShown: true, onToggleSidebar: onCollapse) {
+                query = ""
                 library.createNote()
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
             .padding(.bottom, 6)
 
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(library.notes) { note in
-                        NoteRow(
-                            note: note,
-                            now: Date(),
-                            isSelected: note.id == library.selectedID,
-                            isRenaming: note.id == library.renamingID
-                        )
-                        .onDrag {
-                            dragging = note.id
-                            return NSItemProvider(object: note.id.uuidString as NSString)
-                        }
-                        .onDrop(of: [.text], delegate: NoteDropDelegate(target: note.id, library: library,
-                                                                         dragging: $dragging))
-                    }
-                }
+            NotesSearchField(query: $query, results: results)
                 .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.bottom, 6)
+
+            if results.isEmpty {
+                Text("No matches")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                list(results)
             }
-            // A drop between or below rows ends the drag where the note already is.
-            .onDrop(of: [.text], delegate: NoteDropDelegate(target: nil, library: library, dragging: $dragging))
+        }
+    }
+
+    private func list(_ results: [NoteItem]) -> some View {
+        let pinned = results.filter(\.pinned)
+        let others = results.filter { !$0.pinned }
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                if !pinned.isEmpty {
+                    sectionHeader("Pinned")
+                    rows(pinned)
+                }
+                if !others.isEmpty {
+                    if !pinned.isEmpty { sectionHeader("Notes") }
+                    rows(others)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
+        }
+        // A drop between or below rows ends the drag where the note already is.
+        .onDrop(of: [.text], delegate: NoteDropDelegate(target: nil, library: library, dragging: $dragging))
+    }
+
+    private func rows(_ notes: [NoteItem]) -> some View {
+        ForEach(notes) { note in
+            NoteRow(
+                note: note,
+                now: Date(),
+                isSelected: note.id == library.selectedID,
+                isRenaming: note.id == library.renamingID
+            )
+            .onDrag {
+                // Reordering a filtered list would be confusing: only drag the full list.
+                if query.isEmpty { dragging = note.id }
+                return NSItemProvider(object: note.id.uuidString as NSString)
+            }
+            .onDrop(of: [.text], delegate: NoteDropDelegate(target: note.id, library: library,
+                                                             dragging: $dragging))
+        }
+    }
+
+    /// Same style as the clipboard's section headers.
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+    }
+}
+
+/// Filters the notes list by title, or by an exact note ID (decision 042). Same look as the
+/// clipboard search. ↑/↓ open the previous/next match, Return moves into the open note.
+private struct NotesSearchField: View {
+    @Environment(NotesLibrary.self) private var library
+    @Binding var query: String
+    let results: [NoteItem]
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Search notes", text: $query)
+                .textFieldStyle(.plain)
+                .onKeyPress(phases: .down) { press in handleKey(press) }
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Clear search")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 7).fill(.quaternary.opacity(0.6)))
+    }
+
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isEmpty, !results.isEmpty else { return .ignored }
+        let current = results.firstIndex { $0.id == library.selectedID }
+        switch press.key {
+        case .downArrow:
+            let next = current.map { min($0 + 1, results.count - 1) } ?? 0
+            library.select(results[next].id)
+            return .handled
+        case .upArrow:
+            let previous = current.map { max($0 - 1, 0) } ?? 0
+            library.select(results[previous].id)
+            return .handled
+        case .return:
+            library.select(results[current ?? 0].id, focusEditor: true)
+            return .handled
+        default:
+            return .ignored
         }
     }
 }
@@ -152,6 +247,10 @@ struct NoteRow: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(note.isUntitled ? .secondary : .primary)
                         .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if hovering {
+                        pinButton
+                    }
                 }
             }
             HStack(spacing: 6) {
@@ -183,10 +282,33 @@ struct NoteRow: View {
             library.select(note.id, focusEditor: true)
         })
         .contextMenu {
+            Button(note.pinned ? "Unpin" : "Pin") { library.togglePin(note.id) }
+                .disabled(!canToggleMenuPin)
             Button("Rename") { library.renamingID = note.id }
             Divider()
             Button("Move to Trash", role: .destructive) { library.delete(note.id) }
         }
+    }
+}
+
+extension NoteRow {
+    /// Pinning is refused at `NotesLibrary.maxPinned`, like clips.
+    fileprivate var canToggleMenuPin: Bool {
+        note.pinned || library.pinnedCount < NotesLibrary.maxPinned
+    }
+
+    /// Shown on hover, like the clipboard rows' pin button.
+    fileprivate var pinButton: some View {
+        Button {
+            library.togglePin(note.id)
+        } label: {
+            Image(systemName: note.pinned ? "pin.slash" : "pin")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .font(.caption)
+        .disabled(!canToggleMenuPin)
+        .help(note.pinned ? "Unpin" : canToggleMenuPin ? "Pin" : "At most \(NotesLibrary.maxPinned) pinned notes")
     }
 }
 

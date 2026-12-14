@@ -10,6 +10,8 @@ struct NoteItem: Identifiable, Equatable, Sendable {
     var modified: Date
     /// Changed by the `stache` command and not opened since: the sidebar shows a dot (decision 038).
     var isNew = false
+    /// Shown in the Pinned section at the top of the sidebar (decision 042).
+    var pinned = false
 
     var isUntitled: Bool { title.allSatisfy(\.isWhitespace) }
 
@@ -38,6 +40,9 @@ protocol NoteEditor: AnyObject {
 @MainActor
 @Observable
 final class NotesLibrary {
+    /// Same cap as pinned clips (decision 020).
+    nonisolated static let maxPinned = 20
+
     /// Sidebar order: new notes on top, reorderable by dragging.
     private(set) var notes: [NoteItem] = []
     private(set) var selectedID: UUID?
@@ -124,10 +129,14 @@ final class NotesLibrary {
         var seen = Set<UUID>()
         let indexed = index.order.compactMap { id in seen.insert(id).inserted ? byID[id] : nil }
         let unread = Set(index.unread ?? [])
-        return (extra + indexed).map {
+        let pinned = Set(index.pinned ?? [])
+        let items = (extra + indexed).map {
             NoteItem(id: $0.id, title: $0.adoptedTitle ?? index.title(for: $0.id) ?? "",
-                     preview: $0.preview, modified: $0.modified, isNew: unread.contains($0.id))
+                     preview: $0.preview, modified: $0.modified, isNew: unread.contains($0.id),
+                     pinned: pinned.contains($0.id))
         }
+        // Pinned notes first, each section keeping its order.
+        return items.filter(\.pinned) + items.filter { !$0.pinned }
     }
 
     private static func emptyNote() -> NoteItem {
@@ -209,11 +218,11 @@ final class NotesLibrary {
     /// An empty note already on top is reused instead of stacking empty ones.
     func createNote() {
         let id: UUID
-        if let first = notes.first, isEmpty(first) {
+        if let first = notes.first(where: { !$0.pinned }), isEmpty(first) {
             id = first.id
         } else {
             let note = Self.emptyNote()
-            notes.insert(note, at: 0)
+            notes.insert(note, at: firstUnpinnedIndex)
             id = note.id
             // Empty notes are kept, so give it a file now: it must survive a relaunch.
             Task { [folder] in try? await folder.createIfMissing(id) }
@@ -221,6 +230,11 @@ final class NotesLibrary {
         renamingID = nil
         select(id)
         titleFocusRequest += 1
+    }
+
+    /// Where new notes go: on top of the unpinned ones, below the pins.
+    private var firstUnpinnedIndex: Int {
+        notes.firstIndex { !$0.pinned } ?? notes.count
     }
 
     private func isEmpty(_ note: NoteItem) -> Bool {
@@ -284,13 +298,50 @@ final class NotesLibrary {
     }
 
     /// Drag to reorder: puts `id` where `target` is (the rows in between shift by one).
+    /// Notes only move within their section: pinned among pinned, others among others.
     func move(_ id: UUID, to target: UUID) {
         guard id != target,
               let from = notes.firstIndex(where: { $0.id == id }),
-              let to = notes.firstIndex(where: { $0.id == target })
+              let to = notes.firstIndex(where: { $0.id == target }),
+              notes[from].pinned == notes[to].pinned
         else { return }
         notes.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
         scheduleIndexSave()
+    }
+
+    // MARK: - Pinning and search (decision 042)
+
+    var pinnedCount: Int { notes.count(where: \.pinned) }
+
+    /// Pins a note (it moves to the top of the Pinned section) or unpins it (it moves to the top
+    /// of the other notes). Returns false when pinning would go over `maxPinned`.
+    @discardableResult
+    func togglePin(_ id: UUID) -> Bool {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return false }
+        var note = notes.remove(at: index)
+        if !note.pinned, pinnedCount >= Self.maxPinned {
+            notes.insert(note, at: index)
+            return false
+        }
+        note.pinned.toggle()
+        notes.insert(note, at: note.pinned ? 0 : firstUnpinnedIndex)
+        scheduleIndexSave()
+        return true
+    }
+
+    /// Notes whose title contains `query` (case-insensitive), or whose ID is exactly `query`,
+    /// in sidebar order. An empty query returns every note.
+    func search(_ query: String) -> [NoteItem] {
+        Self.search(query, in: notes)
+    }
+
+    nonisolated static func search(_ query: String, in notes: [NoteItem]) -> [NoteItem] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return notes }
+        let id = UUID(uuidString: trimmed)
+        return notes.filter { note in
+            note.id == id || note.title.range(of: trimmed, options: .caseInsensitive) != nil
+        }
     }
 
     // MARK: - Requests from the `stache` command (decision 038)
@@ -365,18 +416,20 @@ final class NotesLibrary {
             return
         }
         notes.insert(NoteItem(id: id, title: title, preview: NoteSummary.preview(of: body),
-                              modified: Date(), isNew: true), at: 0)
+                              modified: Date(), isNew: true), at: firstUnpinnedIndex)
     }
 
     // MARK: - Saving
 
     var index: NotesIndex {
         let unread = notes.filter(\.isNew).map(\.id)
+        let pinned = notes.filter(\.pinned).map(\.id)
         return NotesIndex(
             order: notes.map(\.id),
             selected: selectedID,
             titles: Dictionary(uniqueKeysWithValues: notes.map { ($0.id.uuidString, $0.title) }),
-            unread: unread.isEmpty ? nil : unread
+            unread: unread.isEmpty ? nil : unread,
+            pinned: pinned.isEmpty ? nil : pinned
         )
     }
 

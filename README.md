@@ -13,6 +13,7 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
   - Password managers are skipped by default, and you can pause capturing at any time.
 - **Notes.**
   - Several markdown notes in a collapsible sidebar, styled as you type: headings, lists, checkboxes, code and links.
+  - Pin the ones you use most, and search them by title.
   - Each note is a plain `.md` file.
 - **Command line and Claude Code.** A `stache` command puts text on the clipboard and adds to notes, with a ready-made skill for [Claude Code](https://claude.com/claude-code).
 
@@ -124,7 +125,16 @@ Keyboard shortcuts work while the search field has focus:
 | ⌘F | Find |
 | ⌘-click | Open a link |
 
-Drag notes in the sidebar to reorder them; double-click a title to rename. Deleting a note moves it to the Trash as `<Title>.md`, so you can get it back with Finder's **Put Back**.
+Drag notes in the sidebar to reorder them; double-click a title to rename.
+
+**Pinning:** hover over a note and click the pin, or right-click → **Pin**.
+- Pinned notes stay in a **Pinned** section at the top, at most 20 of them.
+- They reorder among themselves.
+- New notes go below the pins.
+
+**Searching:** the **Search notes** field filters the list by title. Pasting a note's exact ID, as printed by `stache note list`, finds that note.
+- ↑ / ↓ open the previous or next match.
+- Return moves the cursor into the open note. Deleting a note moves it to the Trash as `<Title>.md`, so you can get it back with Finder's **Put Back**.
 
 ### Settings
 
