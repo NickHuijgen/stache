@@ -13,7 +13,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-OUT=docs/images/drawer.png
+# OUT and SIDEBAR_COLLAPSED can be overridden, e.g. to check the collapsed notes rail:
+#   OUT=/tmp/rail.png SIDEBAR_COLLAPSED=true scripts/screenshot/take.sh
+OUT=${OUT:-docs/images/drawer.png}
+SIDEBAR_COLLAPSED=${SIDEBAR_COLLAPSED:-false}
 APP=/Applications/Stache.app
 DOMAIN=app.stache.Stache
 SUPPORT="$HOME/Library/Application Support"
@@ -85,8 +88,9 @@ DEMO=1
 
 current=$(python3 scripts/screenshot/demo_data.py "$DATA")
 defaults write "$DOMAIN" drawerHeightFraction -float "$FRACTION"
+defaults write "$DOMAIN" drawerOpacity -float 0.35 # the default (AppSettings.defaultDrawerOpacity)
 defaults write "$DOMAIN" drawerScreenMode -string pointer # Backdrop moves the pointer to the chosen screen
-defaults write "$DOMAIN" notesSidebarCollapsed -bool false
+defaults write "$DOMAIN" notesSidebarCollapsed -bool "$SIDEBAR_COLLAPSED"
 defaults write "$DOMAIN" scratchpadFontSize -float 14
 defaults write "$DOMAIN" capturePaused -bool false
 defaults delete "$DOMAIN" currentClipID 2>/dev/null || true

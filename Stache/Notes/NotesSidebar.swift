@@ -201,23 +201,77 @@ struct NotesToolbar: View {
     }
 }
 
-/// Collapsed sidebar: a slim rail with the same two buttons.
+/// Collapsed sidebar: a slim rail with the same two buttons, and every note as a small tile
+/// with its title's first letter (decision 044): pins first, the open note highlighted, a dot
+/// for new notes, the title on hover. Click opens the note.
 struct NotesRail: View {
     @Environment(NotesLibrary.self) private var library
     let onExpand: () -> Void
 
+    static let width: CGFloat = 38
+
     var body: some View {
-        // Same insets as the sidebar header, so the toggle stays exactly in place.
-        VStack(alignment: .leading) {
+        let pinned = library.notes.filter(\.pinned)
+        let others = library.notes.filter { !$0.pinned }
+        VStack(spacing: 10) {
+            // Same insets as the sidebar header, so the toggle stays exactly in place.
             NotesToolbar(axis: .vertical, sidebarShown: false,
                          hasNewNotes: library.notes.contains(where: \.isNew), onToggleSidebar: onExpand) {
                 library.createNote()
             }
-            Spacer()
+            .padding(.leading, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach(pinned) { NoteTile(note: $0) }
+                    if !pinned.isEmpty && !others.isEmpty {
+                        Divider().frame(width: 18).padding(.vertical, 2)
+                    }
+                    ForEach(others) { NoteTile(note: $0) }
+                }
+                .padding(.bottom, 8)
+            }
+            .scrollIndicators(.never)
         }
         .padding(.top, 10)
-        .padding(.leading, 10)
-        .frame(width: 38, alignment: .leading)
+        .frame(width: Self.width)
+    }
+}
+
+/// One note in the collapsed rail.
+private struct NoteTile: View {
+    @Environment(NotesLibrary.self) private var library
+    let note: NoteItem
+    @State private var hovering = false
+
+    private var isSelected: Bool { note.id == library.selectedID }
+
+    var body: some View {
+        Text(Self.initial(of: note))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(note.isUntitled ? .secondary : .primary)
+            .frame(width: 26, height: 26)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? Color.accentColor.opacity(0.22)
+                          : hovering ? Color.primary.opacity(0.1) : Color.primary.opacity(0.05))
+            )
+            .overlay(alignment: .topTrailing) {
+                if note.isNew {
+                    Circle().fill(Color.accentColor).frame(width: 6, height: 6).offset(x: 2, y: -2)
+                }
+            }
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .onTapGesture { library.select(note.id, focusEditor: true) }
+            .help(note.isUntitled ? NoteItem.untitledLabel : note.title)
+    }
+
+    /// The title's first letter or emoji, uppercased; "·" for an untitled note.
+    static func initial(of note: NoteItem) -> String {
+        guard let first = note.title.first(where: { !$0.isWhitespace }) else { return "·" }
+        return String(first).uppercased()
     }
 }
 

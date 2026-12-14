@@ -8,7 +8,7 @@ The README shows the drawer (`docs/images/drawer.png`). The first version was ta
 
 ## Decision
 - **`make screenshot`** installs the current build and runs `scripts/screenshot/take.sh`:
-  - **Demo data:** quits Stache, moves the data folder aside, exports Stache's settings and saves the clipboard text. Then it writes demo clips and notes (`scripts/screenshot/demo_data.py`) and fixed settings: drawer height 40%, notes list shown, font size 14.
+  - **Demo data:** quits Stache, moves the data folder aside, exports Stache's settings and saves the clipboard text. Then it writes demo clips and notes (`scripts/screenshot/demo_data.py`) and fixed settings: drawer height 40%, opacity 35%, notes list shown, font size 14.
   - **A helper app (`Backdrop.swift`, compiled on the fly) sets the stage:**
     - It picks the sharpest screen (highest backing scale), so a non-Retina external main display doesn't give a blurry, extra-wide shot.
     - It covers that screen with a plain window in the system background colour, so the drawer's material looks neutral in light and dark mode.
@@ -19,6 +19,7 @@ The README shows the drawer (`docs/images/drawer.png`). The first version was ta
     - It deletes the data folder only once it holds demo data.
     - Settings are cleared before the import, because `defaults import` merges.
     - It refuses to start if an earlier interrupted run left `Stache.backup-screenshot` behind.
+- **Checking other states:** `OUT=<file> SIDEBAR_COLLAPSED=true scripts/screenshot/take.sh` takes the same shot with the notes list collapsed, without touching the README image.
 - **Agents retake it** whenever a PR visibly changes the drawer (CLAUDE.md workflow rule), and extend the demo data when a new feature needs content to be visible.
 
 ## Why

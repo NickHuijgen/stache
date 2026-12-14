@@ -5,6 +5,7 @@ import Foundation
 enum AppSettings {
     enum Key {
         static let drawerHeight = "drawerHeightFraction"
+        static let drawerOpacity = "drawerOpacity"
         static let gestureThreshold = "gestureThreshold"
         static let screenMode = "drawerScreenMode"
         static let capturePaused = "capturePaused"
@@ -33,6 +34,11 @@ enum AppSettings {
     static let defaultDrawerHeight = 0.4
     static let drawerHeightRange: ClosedRange<Double> = 0.25...0.7
 
+    /// How strongly the window background colour covers the frosted material (decision 043).
+    /// 0 = fully frosted; the drawer never becomes fully opaque.
+    static let defaultDrawerOpacity = 0.35
+    static let drawerOpacityRange: ClosedRange<Double> = 0...0.8
+
     /// Points of scroll needed within 150 ms. Lower = more sensitive.
     static let defaultGestureThreshold = 30.0
     static let gestureThresholdRange: ClosedRange<Double> = 12...80
@@ -42,6 +48,10 @@ enum AppSettings {
 
     static func drawerHeight(_ defaults: UserDefaults = .standard) -> Double {
         double(Key.drawerHeight, default: defaultDrawerHeight, range: drawerHeightRange, defaults)
+    }
+
+    static func drawerOpacity(_ defaults: UserDefaults = .standard) -> Double {
+        double(Key.drawerOpacity, default: defaultDrawerOpacity, range: drawerOpacityRange, defaults)
     }
 
     static func gestureThreshold(_ defaults: UserDefaults = .standard) -> Double {

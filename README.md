@@ -118,7 +118,7 @@ Keyboard shortcuts work while the search field has focus:
 |---|---|
 | ⌘N | New note |
 | ⌃Tab / ⌃⇧Tab, or ⇧⌘] / ⇧⌘[ | Next / previous note |
-| ⌥⌘S | Show or hide the notes list |
+| ⌥⌘S | Show or hide the notes list (hidden, it shrinks to a slim rail of note initials you can click) |
 | ⌘F | Find |
 | ⌘-click | Open a link |
 
@@ -135,7 +135,7 @@ Drag notes in the sidebar to reorder them; double-click a title to rename.
 
 ### Settings
 
-Drawer height, gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
+Drawer height and opacity (how much of what's behind the drawer shows through its frosted background), gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
 
 ## The `stache` command and Claude Code
 
