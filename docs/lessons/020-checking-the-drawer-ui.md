@@ -4,6 +4,7 @@
 Building the notes sidebar, every unit test passed, but the installed app showed an empty editor. The text view connected the note's `textSource` before loading its text, so `currentText` read the still-empty view. The fake editor in the tests did those two steps in the other order, so the tests couldn't catch it. Only a look at the real drawer showed it.
 
 ## What to do
+- For the README screenshot, use `make screenshot` (decision 040). It handles demo data, the backdrop, the screen choice and the crop.
 - `open -a Stache --args --open-drawer` opens the drawer at launch. `screencapture -x out.png` then captures the whole screen. Full-screen capture works from the terminal, but `screencapture -l <window>` doesn't (lesson 015). Crop with `sips -c <h> <w> --cropOffset <y> <x>`.
 - Set up states with files and defaults before launching, for example extra `.md` files in `Notes/`, or `defaults write app.stache.Stache notesSidebarCollapsed -bool true`.
 - `osascript` can't send keystrokes ("not allowed to send keystrokes"), because the terminal doesn't have Accessibility permission. Clicks and typing still need a manual check.

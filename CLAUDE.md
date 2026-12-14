@@ -16,6 +16,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Generate project: `xcodegen generate`
 - Build: `xcodebuild -scheme Stache -configuration Debug build`
 - Test: `xcodebuild -scheme Stache test`
+- Retake the README screenshot: `make screenshot` (see the workflow rule below)
 - Install locally: `make install` (copies the Release build to /Applications, links the `stache` command into `~/.local/bin`, and copies the Claude Code skill from `Integrations/claude-code/`)
 - CI runner (self-hosted on this Mac): `~/actions-runner-stache/run.sh`. See the workflow rule below.
 
@@ -23,6 +24,10 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Work one milestone (SPEC §11) per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
 - **Before pushing a branch or opening a PR, make sure the CI runner is running.** The user will not start it themselves. Check with `pgrep -f Runner.Listener`; if nothing is printed, start `~/actions-runner-stache/run.sh` as a background command (it keeps running until the session ends). Without it, PR checks sit in "queued" forever. Details: `docs/lessons/003-ci-self-hosted-runner.md`.
+- **Keep the README screenshot current.** When a PR changes what the drawer looks like (layout, rows, sidebar, editor styling, colours, a new visible feature), run `make screenshot` before opening the PR. Look at `docs/images/drawer.png` and commit it with the change.
+  - If the feature needs demo content to show up, edit `scripts/screenshot/demo_data.py`. Keep the content fictional.
+  - The script briefly swaps the user's data for demo data and always restores it. If it reports that `~/Library/Application Support/Stache.backup-screenshot` exists, an earlier run was interrupted: stop and tell the user. Never delete that folder.
+  - Details: decision 040.
 - If a spec decision turns out to be impractical (e.g. an API behaves differently on macOS 27), stop and explain the trade-off instead of silently changing behaviour.
 
 ## Lessons

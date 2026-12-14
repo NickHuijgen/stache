@@ -140,6 +140,7 @@ Settings are stored in the app's user defaults.
 make build     # Debug build
 make test      # unit tests (Swift Testing)
 make install   # Release build to /Applications
+make screenshot  # retake docs/images/drawer.png with demo data
 ```
 
 - **Don't edit the `.xcodeproj` by hand.** It's generated from [`project.yml`](project.yml) by `xcodegen generate`, which the `make` targets run for you.
