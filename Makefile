@@ -2,17 +2,21 @@
 
 DERIVED := build
 
+# Without Configs/Local.xcconfig (your Team ID) the app is signed ad hoc, so a fresh clone
+# builds without an Apple account. macOS may then ask for clipboard access again after a rebuild.
+SIGNING := $(if $(wildcard Configs/Local.xcconfig),,DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=-)
+
 generate:
 	xcodegen generate
 
 build: generate
-	xcodebuild -scheme Stache -configuration Debug -derivedDataPath $(DERIVED) build
+	xcodebuild -scheme Stache -configuration Debug -derivedDataPath $(DERIVED) $(SIGNING) build
 
 test: generate
-	xcodebuild -scheme Stache -derivedDataPath $(DERIVED) test
+	xcodebuild -scheme Stache -derivedDataPath $(DERIVED) $(SIGNING) test
 
 install: generate
-	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) build
+	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) $(SIGNING) build
 	# Quit gracefully first so Stache saves open notes; pkill only if it's still running.
 	-osascript -e 'if application "Stache" is running then tell application "Stache" to quit'
 	-sleep 1
