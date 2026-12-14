@@ -69,7 +69,8 @@ struct NoteRequest: Codable, Equatable, Sendable {
     /// were made. Returns the file, so the caller can wait for the app to pick it up.
     func submit(to inbox: URL, now: Date = Date()) throws -> URL {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        let stamp = String(format: "%015.0f", now.timeIntervalSince1970 * 1_000)
+        // Microseconds, so requests made one right after the other still sort in order.
+        let stamp = String(format: "%018.0f", now.timeIntervalSince1970 * 1_000_000)
         let url = inbox.appending(path: "\(stamp)-\(UUID().uuidString).json", directoryHint: .notDirectory)
         try JSONEncoder().encode(self).write(to: url, options: .atomic)
         return url

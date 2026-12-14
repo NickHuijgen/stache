@@ -505,9 +505,15 @@ struct NotesLibraryTests {
         let library = makeLibrary()
         await library.load()
         let first = UUID(), second = UUID()
-        try submit(NoteRequest(action: .add, title: "Same", body: "one", noteID: first))
-        try submit(NoteRequest(action: .add, title: "Same", body: "two", noteID: second))
-        try submit(NoteRequest(action: .append, title: "Same", body: "more", noteID: first))
+        let start = Date()
+        let requests = [
+            NoteRequest(action: .add, title: "Same", body: "one", noteID: first),
+            NoteRequest(action: .add, title: "Same", body: "two", noteID: second),
+            NoteRequest(action: .append, title: "Same", body: "more", noteID: first),
+        ]
+        for (offset, request) in requests.enumerated() {
+            _ = try request.submit(to: inboxDirectory, now: start.addingTimeInterval(Double(offset) / 1_000))
+        }
         await library.processInbox()
         #expect(try contents(first) == "one\nmore")
         #expect(try contents(second) == "two")
