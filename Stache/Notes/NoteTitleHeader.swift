@@ -8,6 +8,26 @@ struct NoteTitleHeader: View {
     @FocusState private var focused: Bool
 
     var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleField
+            Button {
+                library.showsMarkdownHelp.toggle()
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 14))
+                    .foregroundStyle(library.showsMarkdownHelp ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+            }
+            .buttonStyle(.plain)
+            .help("Markdown help (⌘/)")
+            .accessibilityLabel("Markdown help")
+        }
+        // Lined up with the text below (text view inset 14 + line fragment padding 5).
+        .padding(.leading, 19)
+        .padding(.trailing, 14)
+        .padding(.top, 12)
+    }
+
+    private var titleField: some View {
         TextField(NoteItem.untitledLabel, text: title)
             .textFieldStyle(.plain)
             // Same size as a level-1 heading in the text (MarkdownTheme).
@@ -18,9 +38,6 @@ struct NoteTitleHeader: View {
                 library.focusEditor()
                 return .handled
             }
-            // Lined up with the text below (text view inset 14 + line fragment padding 5).
-            .padding(.horizontal, 19)
-            .padding(.top, 12)
             .onChange(of: library.titleFocusRequest) { focused = true }
     }
 

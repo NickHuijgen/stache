@@ -41,6 +41,8 @@ final class DrawerController {
     /// Sees every key press in the drawer before its views do (e.g. note shortcuts).
     /// Return `true` to consume the event.
     var onKeyDown: (@MainActor (NSEvent) -> Bool)?
+    /// Esc goes here first; returning true means something smaller than the drawer closed.
+    var onEscape: (@MainActor () -> Bool)?
 
     /// - Parameter content: the drawer's SwiftUI content. It receives `\.closeDrawer` in its environment.
     init(content: some View) {
@@ -201,6 +203,7 @@ final class DrawerController {
     /// The drawer's own keys (Esc closes; then `onKeyDown`). Returns whether the key was used.
     func handleDrawerKey(_ event: NSEvent) -> Bool {
         if event.keyCode == 53 /* Esc */ {
+            if onEscape?() == true { return true }
             hide()
             return true
         }

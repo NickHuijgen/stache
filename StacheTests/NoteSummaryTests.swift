@@ -92,6 +92,7 @@ struct NotesKeyCommandTests {
         #expect(command(30, "}", [.command, .shift]) == .nextNote)
         #expect(command(33, "{", [.command, .shift]) == .previousNote)
         #expect(command(1, "s", [.command, .option]) == .toggleSidebar)
+        #expect(command(44, "/", .command) == .toggleMarkdownHelp)
     }
 
     @Test func otherKeysPassThrough() {
@@ -100,6 +101,7 @@ struct NotesKeyCommandTests {
         #expect(command(48, "\t", []) == nil)
         #expect(command(30, "]", .command) == nil) // ⌘] stays with the text view
         #expect(command(45, "n", []) == nil)
+        #expect(command(44, "/", []) == nil) // a plain / is typed
     }
 
     @Test func capsLockAndFunctionFlagsAreIgnored() {
