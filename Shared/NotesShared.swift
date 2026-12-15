@@ -7,7 +7,7 @@ import Foundation
 /// Where Stache keeps its files.
 enum StachePaths {
     static var support: URL {
-        URL.applicationSupportDirectory.appending(path: "Stache", directoryHint: .isDirectory)
+        URL.applicationSupportDirectory.appending(path: StacheInstance.supportFolderName, directoryHint: .isDirectory)
     }
 
     /// One `<uuid>.md` per note, plus `index.json` (decision 036).

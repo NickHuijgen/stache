@@ -57,7 +57,13 @@ final class DrawerController {
         sheet.maskImage = Self.bottomRoundedMask(radius: Self.cornerRadius)
         container.addSubview(sheet)
 
-        panel.onResignKey = { [weak self] in self?.hide(automatic: true) }
+        if StacheInstance.isReview {
+            // The review copy (decision 047) sits among normal windows, behind the user's, and stays
+            // open until told otherwise: it is driven and captured from inside (`ReviewAutomation`).
+            panel.level = .normal
+        } else {
+            panel.onResignKey = { [weak self] in self?.hide(automatic: true) }
+        }
 
         let close = CloseDrawerAction { [weak self] in self?.hide() }
         let host = NSHostingView(rootView: content.environment(\.closeDrawer, close))
@@ -112,7 +118,12 @@ final class DrawerController {
         let interval = Self.signposter.beginInterval("Open")
         state = .showing
         onShow?()
-        panel.makeKeyAndOrderFront(nil)
+        if StacheInstance.isReview {
+            // Never key: a key panel takes the keystrokes the user types in other apps.
+            panel.orderBack(nil)
+        } else {
+            panel.makeKeyAndOrderFront(nil)
+        }
         panel.displayIfNeeded()
         Self.signposter.endInterval("Open", interval)
         let elapsed = started.duration(to: .now)
@@ -174,20 +185,30 @@ final class DrawerController {
             // Return only a Bool from the isolated block: NSEvent is not Sendable.
             let consumed = MainActor.assumeIsolated { () -> Bool in
                 guard let self, event.window === self.panel else { return false }
-                if event.keyCode == 53 /* Esc */ {
-                    self.hide()
-                    return true
-                }
-                return self.onKeyDown?(event) ?? false
+                return self.handleDrawerKey(event)
             }
             return consumed ? nil : event
         }
 
+        // The review copy ignores the user's clicks elsewhere (decision 047).
+        guard !StacheInstance.isReview else { return }
         // Global monitors only see clicks delivered to other apps, i.e. outside the drawer.
         clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.hide(automatic: true) }
         }
     }
+
+    /// The drawer's own keys (Esc closes; then `onKeyDown`). Returns whether the key was used.
+    func handleDrawerKey(_ event: NSEvent) -> Bool {
+        if event.keyCode == 53 /* Esc */ {
+            hide()
+            return true
+        }
+        return onKeyDown?(event) ?? false
+    }
+
+    /// The panel, for the review copy's automation (decision 047).
+    var window: NSPanel { panel }
 
     private func removeMonitors() {
         for monitor in [keyMonitor, clickOutsideMonitor].compactMap({ $0 }) {
@@ -223,8 +244,16 @@ final class DrawerController {
 
     /// The screen the drawer opens on, per the "Open on" setting.
     private static func targetScreen() -> NSScreen? {
+        if StacheInstance.isReview, let screen = reviewScreen() { return screen }
         if AppSettings.screenMode() == .main { return NSScreen.screens.first }
         return screenUnderPointer()
+    }
+
+    /// The review copy opens on the screen whose name contains the `reviewScreen` setting, so a
+    /// reviewer agent can check each display without moving the user's pointer (decision 047).
+    private static func reviewScreen() -> NSScreen? {
+        guard let name = UserDefaults.standard.string(forKey: "reviewScreen"), !name.isEmpty else { return nil }
+        return NSScreen.screens.first { $0.localizedName.localizedCaseInsensitiveContains(name) }
     }
 
     private static func screenUnderPointer() -> NSScreen? {

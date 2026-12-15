@@ -40,7 +40,7 @@ final class ClipboardInbox {
     /// Plain text without Stache's own marker, so the clipboard monitor records it like any copy,
     /// as it did when the command wrote the pasteboard itself (decision 038).
     static func writeToPasteboard(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        StacheInstance.pasteboard.clearContents()
+        StacheInstance.pasteboard.setString(text, forType: .string)
     }
 }

@@ -180,6 +180,7 @@ make build     # Debug build
 make test      # unit tests (Swift Testing)
 make install   # Release build to /Applications
 make screenshot  # retake docs/images/drawer.png with demo data
+make review-app  # build the review copy that reviewer agents test
 ```
 
 - **Don't edit the `.xcodeproj` by hand.** It's generated from [`project.yml`](project.yml) by `xcodegen generate`, which the `make` targets run for you.
@@ -192,6 +193,7 @@ make screenshot  # retake docs/images/drawer.png with demo data
   - [`docs/decisions/`](docs/decisions/): why things work the way they do.
   - [`docs/lessons/`](docs/lessons/): pitfalls we hit (Xcode, signing, Swift 6 concurrency, macOS APIs).
 - [`CLAUDE.md`](CLAUDE.md) holds the project rules for working on Stache with Claude Code.
+- **Reviews:** before a PR is merged, a separate Claude Code agent reviews it and tests it in a **review copy** of Stache. The copy runs next to yours with its own demo data, settings and clipboard, and never takes your keyboard. See [`scripts/review/review-app.sh`](scripts/review/review-app.sh), [`.claude/`](.claude/) and decision 047.
 
 ## License
 
