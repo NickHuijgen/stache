@@ -47,7 +47,7 @@ final class ClipboardMonitor {
 
     init(
         store: ClipStore,
-        pasteboard: any PasteboardReading = NSPasteboard.general,
+        pasteboard: any PasteboardReading = StacheInstance.pasteboard,
         frontmostBundleID: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         },

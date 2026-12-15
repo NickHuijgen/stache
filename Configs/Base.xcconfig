@@ -1,4 +1,6 @@
 // Shared build settings for all configurations.
 // Your signing team lives in Configs/Local.xcconfig (git-ignored).
 // Copy Configs/Local.xcconfig.example to Configs/Local.xcconfig and fill in your Team ID.
+STACHE_DISPLAY_NAME = Stache
+
 #include? "Local.xcconfig"

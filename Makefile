@@ -1,4 +1,4 @@
-.PHONY: generate build test install install-cli install-claude screenshot clean
+.PHONY: generate build test install install-cli install-claude screenshot review-app clean
 
 DERIVED := build
 
@@ -18,9 +18,10 @@ test: generate
 install: generate
 	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) $(SIGNING) build
 	# Quit gracefully first so Stache saves open notes; pkill only if it's still running.
-	-osascript -e 'if application "Stache" is running then tell application "Stache" to quit'
+	# By bundle ID and path: the review copy (decision 047) is also called Stache and must keep running.
+	-osascript -e 'if application id "app.stache.Stache" is running then tell application id "app.stache.Stache" to quit'
 	-sleep 1
-	-pkill -x Stache
+	-pkill -f /Applications/Stache.app/Contents/MacOS/Stache
 	rm -rf /Applications/Stache.app
 	cp -R $(DERIVED)/Build/Products/Release/Stache.app /Applications/
 	open /Applications/Stache.app
@@ -45,6 +46,10 @@ install-claude:
 # Retake the README screenshot (docs/images/drawer.png) with demo data (decision 040).
 screenshot: install
 	scripts/screenshot/take.sh
+
+# Build the review copy that reviewer agents test (decision 047): scripts/review/review-app.sh.
+review-app:
+	scripts/review/review-app.sh build
 
 clean:
 	rm -rf $(DERIVED) Stache.xcodeproj

@@ -74,7 +74,7 @@ func note(_ argument: String?) throws -> (id: UUID, title: String) {
 /// Drops the request in the inbox and, if Stache is running, waits briefly for it to be applied.
 func submit(_ request: NoteRequest) throws -> String {
     let file = try request.submit(to: StachePaths.inbox)
-    let running = !NSRunningApplication.runningApplications(withBundleIdentifier: "app.stache.Stache").isEmpty
+    let running = !NSRunningApplication.runningApplications(withBundleIdentifier: StacheInstance.bundleID).isEmpty
     guard running else { return "Stache isn't running; it will pick this up when it starts." }
     let deadline = Date().addingTimeInterval(3)
     while FileManager.default.fileExists(atPath: file.path) {
@@ -90,8 +90,9 @@ func run(_ arguments: [String]) throws -> String? {
     switch command {
     case "copy":
         let string = try text(from: rest)
-        NSPasteboard.general.clearContents()
-        guard NSPasteboard.general.setString(string, forType: .string) else {
+        let pasteboard = StacheInstance.pasteboard
+        pasteboard.clearContents()
+        guard pasteboard.setString(string, forType: .string) else {
             throw Failure("couldn't write to the clipboard")
         }
         return nil

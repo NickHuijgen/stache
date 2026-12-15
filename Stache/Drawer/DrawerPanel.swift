@@ -24,7 +24,8 @@ final class DrawerPanel: NSPanel {
     }
 
     // Needed so the scratchpad can take typing.
-    override var canBecomeKey: Bool { true }
+    // The review copy is never key, so it can't take the user's keystrokes (decision 047).
+    override var canBecomeKey: Bool { !StacheInstance.isReview }
     override var canBecomeMain: Bool { false }
 
     override func resignKey() {

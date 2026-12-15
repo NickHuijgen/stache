@@ -27,3 +27,4 @@ Each lesson: what happened, why, what to do.
 | 021 | [A command-line target named like the app breaks `@testable import`](021-cli-target-module-name.md) | Toolchain | 2026-12-14 |
 | 022 | [Launching Stache right after `make install` can fail with -600](022-launch-right-after-install.md) | Toolchain | 2026-12-14 |
 | 023 | [A button inside a row with tap gestures fires late and fires the row too](023-buttons-inside-tappable-rows.md) | SwiftUI | 2026-12-14 |
+| 025 | [Letting an agent see and use Stache](025-letting-an-agent-test-the-app.md) | Testing | 2026-12-15 |

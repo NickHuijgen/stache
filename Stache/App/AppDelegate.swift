@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
     private var notes: NotesLibrary?
     private var settingsWindow: SettingsWindowController?
+    private var reviewAutomation: ReviewAutomation?
 
     /// Unit tests run hosted in the app; don't touch the real pasteboard, history or scratchpad files then.
     private var isRunningTests: Bool {
@@ -54,29 +55,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = clipStore
         let settings = SettingsWindowController(clearHistory: { store.clearHistory() })
         settingsWindow = settings
-        let statusItem = StatusItemController(
-            onToggle: { drawer.toggle() },
-            onOpenSettings: {
-                drawer.hide()
-                settings.show()
+        // The review copy has no menu bar icon and no top-edge gesture, so it can't get in the way of
+        // the user's Stache running next to it (decision 047).
+        if !StacheInstance.isReview {
+            let statusItem = StatusItemController(
+                onToggle: { drawer.toggle() },
+                onOpenSettings: {
+                    drawer.hide()
+                    settings.show()
+                }
+            )
+            statusItemController = statusItem
+            // Keep the menu bar icon in sync when "Pause capturing" changes in Settings.
+            NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { statusItem.updateIcon() }
             }
-        )
-        statusItemController = statusItem
-        // Keep the menu bar icon in sync when "Pause capturing" changes in Settings.
-        NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { statusItem.updateIcon() }
-        }
 
-        let edge = EdgeGestureMonitor(drawer: drawer)
-        edge.start()
-        edgeGestureMonitor = edge
+            let edge = EdgeGestureMonitor(drawer: drawer)
+            edge.start()
+            edgeGestureMonitor = edge
+        }
 
         Task { await clipStore.load() }
         monitor.refreshAccess()
         drawer.prewarm()
 
+        // The review copy (decision 047) is a regular app with a Dock icon, so computer use can find
+        // and drive it; a menu-bar-only app isn't listed there.
+        if StacheInstance.isReview {
+            NSApp.setActivationPolicy(.regular)
+            let automation = ReviewAutomation(drawer: drawer)
+            automation.start()
+            reviewAutomation = automation
+        }
         // `open -a Stache --args --settings` opens Settings directly (handy for testing).
         if CommandLine.arguments.contains("--settings") { settings.show() }
         // `open -a Stache --args --open-drawer` opens the drawer at launch (handy for checking the UI).
@@ -88,6 +101,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await settings.snapshotTabs(to: directory) }
         }
         #endif
+    }
+
+    /// In the review copy, opening the app again (`scripts/review/review-app.sh open`, or a click on
+    /// its Dock icon) opens the drawer, so a reviewer agent can bring it back after it closes.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if StacheInstance.isReview { drawerController?.show() }
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

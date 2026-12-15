@@ -9,7 +9,7 @@ enum ClipboardWriter {
         _ clip: Clip,
         plainOnly: Bool,
         images: ImageFileStore? = nil,
-        to pasteboard: NSPasteboard = .general
+        to pasteboard: NSPasteboard = StacheInstance.pasteboard
     ) {
         if let fileName = clip.imageFile {
             copyImage(fileName, images: images, to: pasteboard)
@@ -35,7 +35,7 @@ enum ClipboardWriter {
     }
 
     /// Writes edited text: plain only (editing drops formatting, decision 032).
-    static func copyPlain(_ text: String, to pasteboard: NSPasteboard = .general) {
+    static func copyPlain(_ text: String, to pasteboard: NSPasteboard = StacheInstance.pasteboard) {
         pasteboard.declareTypes([.string, .stacheInternal], owner: nil)
         pasteboard.setString(text, forType: .string)
         pasteboard.setData(Data(), forType: .stacheInternal)

@@ -10,8 +10,7 @@ actor ClipFile {
     }
 
     static var defaultURL: URL {
-        URL.applicationSupportDirectory
-            .appending(path: "Stache", directoryHint: .isDirectory)
+        StachePaths.support
             .appending(path: "clips.json", directoryHint: .notDirectory)
     }
 

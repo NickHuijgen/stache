@@ -36,7 +36,8 @@ targets:
     info:
       path: Stache/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Stache
+        # "Stache Review" for the review copy (decision 047, scripts/review/review-app.sh).
+        CFBundleDisplayName: $(STACHE_DISPLAY_NAME)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
     settings:

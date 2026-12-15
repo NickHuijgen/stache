@@ -11,8 +11,7 @@ import Observation
 final class ScratchpadDocument {
     /// Where the single scratchpad lived before notes (decision 036). Moved into the notes folder on first launch.
     nonisolated static var legacyURL: URL {
-        URL.applicationSupportDirectory
-            .appending(path: "Stache", directoryHint: .isDirectory)
+        StachePaths.support
             .appending(path: "scratchpad.md", directoryHint: .notDirectory)
     }
 

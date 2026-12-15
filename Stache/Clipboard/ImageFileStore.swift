@@ -16,8 +16,7 @@ actor ImageFileStore {
     }
 
     nonisolated static var defaultDirectory: URL {
-        URL.applicationSupportDirectory
-            .appending(path: "Stache", directoryHint: .isDirectory)
+        StachePaths.support
             .appending(path: "images", directoryHint: .isDirectory)
     }
 

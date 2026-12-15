@@ -17,6 +17,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Build: `xcodebuild -scheme Stache -configuration Debug build`
 - Test: `xcodebuild -scheme Stache test`
 - Retake the README screenshot: `make screenshot` (see the workflow rule below)
+- Review copy for testing (own data, clipboard and settings): `scripts/review/review-app.sh` (run it without arguments for its commands)
 - Install locally: `make install` (copies the Release build to /Applications, links the `stache` command into `~/.local/bin`, and copies the Claude Code skill from `Integrations/claude-code/`)
 - CI runner (self-hosted on this Mac): `~/actions-runner-stache/run.sh`. See the workflow rule below.
 
@@ -24,6 +25,8 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Work one feature per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
 - **Before pushing a branch or opening a PR, make sure the CI runner is running.** The user will not start it themselves. Check with `pgrep -f Runner.Listener`; if nothing is printed, start `~/actions-runner-stache/run.sh` as a background command (it keeps running until the session ends). Without it, PR checks sit in "queued" forever. Details: `docs/lessons/003-ci-self-hosted-runner.md`.
+- **Every PR is reviewed before it's ready to merge.** Run the `pr-review-loop` skill: a separate `stache-reviewer` agent reviews the change and tests it in the review copy of Stache, and you fix or answer each finding until you both agree (decision 047). Only then tell the user the PR is ready, along with anything the reviewer says they must check by hand. A commit after the approval needs a new round.
+  - Test your own work in the review copy too (`scripts/review/review-app.sh`), never by clicking around in the user's Stache.
 - **Keep the README in sync.** The README is the public description of Stache. When a PR changes anything it describes, update the README in the same PR. That covers features, shortcuts, settings and defaults, requirements, install or signing steps, `make` targets, the `stache` command, file locations, the Claude Code integration, and the "Lightweight and private" claims.
   - Read the README before opening a PR and check it still matches.
   - If a change could affect the numbers in "Lightweight and private" (size, memory, CPU), re-measure them as in `docs/lessons/014-measuring-budgets.md`.

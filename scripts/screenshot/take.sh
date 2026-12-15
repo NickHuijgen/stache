@@ -13,11 +13,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+source scripts/lib/stache-app.sh
 # OUT and SIDEBAR_COLLAPSED can be overridden, e.g. to check the collapsed notes rail:
 #   OUT=/tmp/rail.png SIDEBAR_COLLAPSED=true scripts/screenshot/take.sh
 OUT=${OUT:-docs/images/drawer.png}
 SIDEBAR_COLLAPSED=${SIDEBAR_COLLAPSED:-false}
-APP=/Applications/Stache.app
 DOMAIN=app.stache.Stache
 SUPPORT="$HOME/Library/Application Support"
 DATA="$SUPPORT/Stache"
@@ -34,30 +34,6 @@ fi
 WORK=$(mktemp -d)
 DEMO=0 # 1 once $DATA holds only demo data
 BACKDROP_PID=
-
-quit_stache() {
-    # Right after a launch (make install) the app may not answer yet: that's not an error.
-    osascript -e 'if application "Stache" is running then tell application "Stache" to quit' >/dev/null 2>&1 || true
-    for _ in $(seq 30); do pgrep -x Stache >/dev/null || return 0; sleep 0.1; done
-    pkill -x Stache || true
-    sleep 0.5
-}
-
-# Launches Stache and waits until it runs. Right after `make install` replaced the app,
-# macOS can refuse the first launch (error -600) while it registers the new copy: retry.
-launch_stache() {
-    for _ in $(seq 5); do
-        if open -a "$APP" "$@" 2>/dev/null; then
-            for _ in $(seq 20); do pgrep -x Stache >/dev/null && return 0; sleep 0.1; done
-        fi
-        # A failed `open` can still start the app, without our arguments (--open-drawer):
-        # quit that copy, or the next try would just find it running.
-        quit_stache
-        sleep 1
-    done
-    echo "Couldn't launch Stache." >&2
-    return 1
-}
 
 restore() {
     status=$?
