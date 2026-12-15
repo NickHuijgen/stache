@@ -256,16 +256,19 @@ final class ReviewAutomation {
 
         // (scroll phase, momentum phase, delta). Phases: 1 began, 2 changed, 4 ended; momentum 1 began, 2 continue, 3 end.
         var steps: [(Int64, Int64, Double)] = [(1, 0, 0)]
-        let step = dy >= 0 ? -20.0 : 20.0 // positive dy scrolls down: content moves up
+        // At most about 60 changed events (one per frame), so a long swipe finishes well within
+        // the script's 5 s wait: bigger steps for bigger swipes.
+        let size = max(20, abs(dy) / 60)
+        let step = dy >= 0 ? -size : size // positive dy scrolls down: content moves up
         var remaining = abs(dy)
         while remaining > 0 {
-            let amount = min(remaining, 20)
-            steps.append((2, 0, step * amount / 20))
+            let amount = min(remaining, size)
+            steps.append((2, 0, step * amount / size))
             remaining -= amount
         }
         steps.append((4, 0, 0))
-        steps.append((0, 1, step / 2))
-        for _ in 0..<5 { steps.append((0, 2, step / 4)) }
+        steps.append((0, 1, -10 * (dy >= 0 ? 1 : -1)))
+        for _ in 0..<5 { steps.append((0, 2, -5 * (dy >= 0 ? 1 : -1))) }
         steps.append((0, 3, 0))
 
         for (phase, momentum, delta) in steps {

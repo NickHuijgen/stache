@@ -29,4 +29,27 @@ struct ScrollContainmentTests {
         #expect(!ScrollContainment.swallows(deltaY: -10, offset: 0, maxOffset: 0))
         #expect(!ScrollContainment.swallows(deltaY: 10, offset: 0, maxOffset: -20))
     }
+
+    // MARK: - Closing the drawer with a swipe up (CloseSwipeRule)
+
+    private typealias State = CloseSwipeRule.ScrollState
+    private let editorAtEnd = State(keepsItsScrolling: true, overflows: true, canScrollDown: false)
+    private let shortClipEditor = State(keepsItsScrolling: true, overflows: false, canScrollDown: false)
+    private let historyScrollable = State(keepsItsScrolling: false, overflows: true, canScrollDown: true)
+    private let historyAtEnd = State(keepsItsScrolling: false, overflows: true, canScrollDown: false)
+
+    @Test func aSwipeAtTheEndOfALongClipInTheEditorDoesntCloseTheDrawer() {
+        #expect(CloseSwipeRule.blocks([editorAtEnd, historyAtEnd]))
+    }
+
+    @Test func overAShortClipTheHistoryDecides() {
+        #expect(CloseSwipeRule.blocks([shortClipEditor, historyScrollable]))
+        #expect(!CloseSwipeRule.blocks([shortClipEditor, historyAtEnd]))
+    }
+
+    @Test func anOrdinaryScrollViewAtItsEndAllowsTheClose() {
+        #expect(!CloseSwipeRule.blocks([historyAtEnd]))
+        #expect(CloseSwipeRule.blocks([historyScrollable]))
+        #expect(!CloseSwipeRule.blocks([]))
+    }
 }

@@ -100,3 +100,29 @@ enum ScrollContainment {
         return false
     }
 }
+
+/// Whether a swipe up over the drawer may close it, given the scroll views under the pointer
+/// (decision 048). Pure, so it can be tested.
+enum CloseSwipeRule {
+    struct ScrollState: Equatable, Sendable {
+        /// A `ContainedScrollView`: it never hands its scrolling on.
+        var keepsItsScrolling: Bool
+        /// Its content is taller than it.
+        var overflows: Bool
+        /// It can still scroll toward the bottom.
+        var canScrollDown: Bool
+    }
+
+    /// - Parameter chain: the scroll views under the pointer, innermost first.
+    /// - Returns: true when the swipe is a scroll, not a close: some scroll view still takes it, or
+    ///   a scroll view that keeps its scrolling to itself has content to scroll (at its end it drops
+    ///   the swipe; it mustn't close the drawer instead).
+    nonisolated static func blocks(_ chain: [ScrollState]) -> Bool {
+        for view in chain {
+            if view.canScrollDown { return true }
+            if view.keepsItsScrolling && view.overflows { return true }
+            // Otherwise the scroll passes on to the scroll view around this one.
+        }
+        return false
+    }
+}
