@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ? ClipboardMonitor(store: clipStore, frontmostBundleID: { nil })
         : ClipboardMonitor(store: clipStore)
     private var notes: NotesLibrary?
+    private var clipboardInbox: ClipboardInbox?
     private var settingsWindow: SettingsWindowController?
     private var reviewAutomation: ReviewAutomation?
 
@@ -83,6 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await clipStore.load() }
         monitor.refreshAccess()
+        // Text from `stache copy` (decision 046).
+        let inbox = ClipboardInbox()
+        inbox.start()
+        clipboardInbox = inbox
         drawer.prewarm()
 
         // The review copy (decision 047) is a regular app with a Dock icon, so computer use can find

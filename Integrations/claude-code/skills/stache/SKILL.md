@@ -40,4 +40,8 @@ Notes are addressed by **ID**, never by title: titles can change and repeat.
 - `stache note list` prints `ID<tab>Title` per note, in sidebar order. `stache note read ID` prints one note.
   **Only list or read notes when the user asks about their notes or names a note to add to.** Never read them to gather context on your own.
 
+## If `stache` fails
+
+Keep the heredoc form: it is the one that passes any text through unchanged. Don't rewrite the text as a quoted argument, and don't ask to run `stache` outside the sandbox. If it fails with a permission or "not permitted" error, or says Stache isn't running and the clipboard can't be reached, tell the user what it printed. Claude Code's sandbox needs to allow writing to `~/Library/Application Support/Stache/Inbox` (see Stache's `Integrations/claude-code/README.md`), or the Stache app needs to be running.
+
 There is no command to replace or delete notes, and don't edit the files in `~/Library/Application Support/Stache/` directly. Stache applies changes itself and marks the note with a dot until the user opens it. If Stache isn't running, the change is applied when it next starts (the command says so).

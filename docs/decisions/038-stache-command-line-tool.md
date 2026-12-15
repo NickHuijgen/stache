@@ -1,6 +1,6 @@
 # 038: A `stache` command for Claude Code: clipboard and notes through an inbox
 
-- **Status:** Accepted 2026-12-14. Adds to 036 (notes); the save and conflict rules of 025 still apply.
+- **Status:** Accepted 2026-12-14. Adds to 036 (notes); the save and conflict rules of 025 still apply. The `stache copy` part is superseded by 046 (copy goes through the app).
 - **Area:** Feature / Architecture
 
 ## Context
