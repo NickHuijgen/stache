@@ -154,7 +154,8 @@ final class ReviewAutomation {
             let role = element.accessibilityRole()?.rawValue ?? ""
             let label = element.accessibilityLabel() ?? element.accessibilityTitle() ?? ""
             let value = (element.accessibilityValue() as? String).map { String($0.prefix(60)) } ?? ""
-            let isContainer = [NSAccessibility.Role.group, .scrollArea, .splitGroup, .layoutArea, .unknown]
+            // Scroll bars come and go with the content, which would shift every number after them.
+            let isContainer = [NSAccessibility.Role.group, .scrollArea, .scrollBar, .splitGroup, .layoutArea, .unknown]
                 .map(\.rawValue).contains(role) || role.isEmpty
             if !isContainer || !label.isEmpty, let el = element as? NSAccessibilityElementProtocol {
                 elements.append(el)
