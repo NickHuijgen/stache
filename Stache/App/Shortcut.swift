@@ -34,18 +34,21 @@ struct Shortcut: Equatable, Sendable {
     // MARK: - Which combinations are allowed
 
     enum Problem: Equatable, Sendable {
-        /// Needs ⌃ or ⌥. A key on its own or with only ⇧ would take that key from every app, and
-        /// ⌘ combinations are apps' own menu shortcuts (⌘V, ⌘W, …): a global shortcut is handled
-        /// before any app sees the key, so it would break them everywhere. Function keys too: a
-        /// bare F-key hot key didn't fire in a test on macOS 27 (lesson 026).
-        case needsControlOrOption
+        /// Needs ⌃, or ⌥ with ⌘. A global shortcut is handled before any app sees the key, so:
+        /// - a key alone or with ⇧ would take that key from every app;
+        /// - ⌘ combinations (⌘V, ⌘W, …) are apps' own menu shortcuts;
+        /// - ⌥ alone or with ⇧ types characters and accents (⌥E é, ⌥U ü) on every Mac layout.
+        case needsControlOrOptionCommand
         /// Esc, Return, Tab and Delete, and the system's ⌃Space and ⌃Tab.
         case reservedKey
+        /// No F-key hot key fired in a test on macOS 27 (lesson 026).
+        case functionKey
 
         var message: String {
             switch self {
-            case .needsControlOrOption: "Use ⌃ or ⌥ together with a key."
+            case .needsControlOrOptionCommand: "Use ⌃, or ⌥ together with ⌘."
             case .reservedKey: "That combination is taken by macOS."
+            case .functionKey: "F-keys don't work as a global shortcut."
             }
         }
     }
@@ -53,11 +56,13 @@ struct Shortcut: Equatable, Sendable {
     static func check(_ shortcut: Shortcut) -> Problem? {
         let code = Int(shortcut.keyCode)
         let mods = shortcut.modifiers
+        if functionKeys.contains(code) { return .functionKey }
         if [kVK_Escape, kVK_Return, kVK_Tab, kVK_Delete, kVK_ForwardDelete].contains(code),
            mods.isDisjoint(with: [.control, .option, .command]) {
             return .reservedKey
         }
-        if mods.isDisjoint(with: [.control, .option]) { return .needsControlOrOption }
+        let allowed = mods.contains(.control) || mods.isSuperset(of: [.option, .command])
+        if !allowed { return .needsControlOrOptionCommand }
         // ⌃Space / ⌃⇧Space switch input sources; ⌃Tab / ⌃⇧Tab move between tabs in most apps.
         if [kVK_Space, kVK_Tab].contains(code), mods.subtracting(.shift) == .control { return .reservedKey }
         return nil

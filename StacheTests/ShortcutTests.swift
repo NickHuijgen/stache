@@ -16,7 +16,7 @@ struct ShortcutTests {
     @Test func namesFollowApplesModifierOrder() {
         let shortcut = Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: [.command, .shift, .option, .control])
         #expect(shortcut.displayName(character: letters) == "⌃⌥⇧⌘V")
-        #expect(Shortcut(keyCode: UInt16(kVK_F5), modifiers: []).displayName(character: letters) == "F5")
+        #expect(Shortcut(keyCode: UInt16(kVK_F5), modifiers: .control).displayName(character: letters) == "⌃F5")
         #expect(Shortcut(keyCode: 200, modifiers: .command).displayName(character: letters) == "⌘Key 200")
     }
 
@@ -33,22 +33,31 @@ struct ShortcutTests {
         #expect(shortcut.modifiers == [.control, .option])
     }
 
-    @Test func aKeyNeedsControlOrOption() {
-        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: [])) == .needsControlOrOption)
-        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: .shift)) == .needsControlOrOption)
-        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: .option)) == nil)
+    @Test func aKeyNeedsControlOrOptionWithCommand() {
+        let needs = Shortcut.Problem.needsControlOrOptionCommand
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: [])) == needs)
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_V), modifiers: .shift)) == needs)
         #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_K), modifiers: [.option, .command])) == nil)
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_E), modifiers: .control)) == nil)
+    }
+
+    @Test func optionAloneTypesCharacters() {
+        let needs = Shortcut.Problem.needsControlOrOptionCommand
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_E), modifiers: .option)) == needs) // é
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_ANSI_U), modifiers: [.option, .shift])) == needs)
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_Space), modifiers: .option)) == needs)
     }
 
     @Test func commandShortcutsBelongToApps() {
         for key in [kVK_ANSI_V, kVK_ANSI_C, kVK_ANSI_W, kVK_ANSI_Q, kVK_ANSI_Z, kVK_Space, kVK_Tab] {
-            #expect(Shortcut.check(Shortcut(keyCode: UInt16(key), modifiers: .command)) == .needsControlOrOption)
-            #expect(Shortcut.check(Shortcut(keyCode: UInt16(key), modifiers: [.command, .shift])) == .needsControlOrOption)
+            #expect(Shortcut.check(Shortcut(keyCode: UInt16(key), modifiers: .command)) == .needsControlOrOptionCommand)
+            #expect(Shortcut.check(Shortcut(keyCode: UInt16(key), modifiers: [.command, .shift])) == .needsControlOrOptionCommand)
         }
     }
 
-    @Test func functionKeysNeedAModifierToo() {
-        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_F13), modifiers: [])) == .needsControlOrOption)
+    @Test func functionKeysAreRefused() {
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_F13), modifiers: [])) == .functionKey)
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_F5), modifiers: [.control, .option])) == .functionKey)
     }
 
     @Test func systemControlCombinationsAreReserved() {
@@ -61,12 +70,20 @@ struct ShortcutTests {
     @Test func commonKeysAreReserved() {
         #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_Escape), modifiers: [])) == .reservedKey)
         #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_Return), modifiers: .shift)) == .reservedKey)
-        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_Return), modifiers: .option)) == nil)
+        #expect(Shortcut.check(Shortcut(keyCode: UInt16(kVK_Return), modifiers: .control)) == nil)
     }
 
     @Test func carbonModifiers() {
         let shortcut = Shortcut(keyCode: UInt16(kVK_Space), modifiers: [.control, .option])
         #expect(shortcut.carbonModifiers == UInt32(controlKey | optionKey))
+    }
+
+    @Test func storedValues() {
+        #expect(AppSettings.openShortcut(stored: nil) == .defaultOpen)
+        #expect(AppSettings.openShortcut(stored: "") == nil)
+        #expect(AppSettings.openShortcut(stored: "9:1048576") == nil) // ⌘V: no longer allowed, so off
+        let custom = Shortcut(keyCode: UInt16(kVK_ANSI_K), modifiers: [.option, .command])
+        #expect(AppSettings.openShortcut(stored: custom.stored) == custom)
     }
 
     @Test func settingFallsBackToTheDefaultAndCanBeTurnedOff() throws {

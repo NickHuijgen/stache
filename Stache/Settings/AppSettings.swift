@@ -86,7 +86,12 @@ enum AppSettings {
 
     /// The shortcut that opens the drawer, or nil when it's turned off (decision 050).
     static func openShortcut(_ defaults: UserDefaults = .standard) -> Shortcut? {
-        guard let stored = defaults.string(forKey: Key.openShortcut) else { return .defaultOpen }
+        openShortcut(stored: defaults.string(forKey: Key.openShortcut))
+    }
+
+    /// No value means the default; an empty or invalid one means off.
+    static func openShortcut(stored: String?) -> Shortcut? {
+        guard let stored else { return .defaultOpen }
         return Shortcut(stored: stored)
     }
 

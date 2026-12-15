@@ -12,5 +12,5 @@ Not confirmed. Likely candidates:
 - Posted F-key events take another path than real ones.
 
 ## What to do
-- Don't promise F-key shortcuts without testing them on a real keyboard. Stache requires ⌃ or ⌥ for every global shortcut (`Shortcut.check`).
+- Don't offer F-key shortcuts until they've been seen to work on a real keyboard. Stache refuses F-keys for its global shortcut (`Shortcut.check`).
 - To test a hot key without a keyboard, register a letter combination in an `.accessory` app and post it as above. Use a scratch program, not the user's Stache.

@@ -7,14 +7,14 @@ import SwiftUI
 /// Recording only listens to keys in the Settings window, and stops when that window closes or
 /// loses focus: the window is kept, not released, so `onDisappear` alone never fires on close.
 struct ShortcutRecorder: View {
-    /// Not read directly: it makes the view redraw when the setting changes.
     @AppStorage(AppSettings.Key.openShortcut) private var stored: String?
     @State private var recording = false
     @State private var hint: String?
     @State private var monitor: Any?
     @State private var windowObservers: [NSObjectProtocol] = []
 
-    private var shortcut: Shortcut? { AppSettings.openShortcut() }
+    /// Read from `stored`, so the view redraws when the setting changes.
+    private var shortcut: Shortcut? { AppSettings.openShortcut(stored: stored) }
 
     var body: some View {
         HStack(spacing: 6) {
