@@ -150,8 +150,9 @@ stache note read <ID>                                # print a note
 - **Notes are addressed by ID**, so renaming a note or giving two notes the same title can't send text to the wrong place.
 - **New and changed notes get a dot** in the sidebar until you open them.
 - **Stache applies the changes itself.** If it isn't running, they're applied when it next starts.
+- **Copying also goes through Stache**, which puts the text on the clipboard. If Stache isn't running, the command writes the clipboard itself.
 
-`make install` also installs a **Claude Code skill**, so you can say "copy that" or "add this to my groceries note" in Claude Code. To let Claude copy and add notes without asking, but still ask before it reads your notes, merge the rules from [`Integrations/claude-code/settings.example.json`](Integrations/claude-code/settings.example.json) into your Claude Code `settings.json`. See [`Integrations/claude-code/`](Integrations/claude-code/) for details.
+`make install` also installs a **Claude Code skill**, so you can say "copy that" or "add this to my groceries note" in Claude Code. To let Claude copy and add notes without asking, but still ask before it reads your notes, merge the rules from [`Integrations/claude-code/settings.example.json`](Integrations/claude-code/settings.example.json) into your Claude Code `settings.json`. The example also lets Claude Code's sandbox write to Stache's `Inbox/` folder, so `stache` works with the sandbox on. See [`Integrations/claude-code/`](Integrations/claude-code/) for details.
 
 ## Your data
 
@@ -162,7 +163,7 @@ Everything lives in `~/Library/Application Support/Stache/`:
 | `clips.json` | Clipboard history |
 | `images/` | Images in the history (PNG) |
 | `Notes/` | One `.md` file per note, plus `index.json` (titles, order) |
-| `Inbox/` | Requests from the `stache` command waiting to be applied |
+| `Inbox/` | Requests from the `stache` command waiting to be applied (`Inbox/Clipboard/` holds text to copy) |
 
 Settings are stored in the app's user defaults.
 

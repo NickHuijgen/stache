@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 // `stache`: put text on the clipboard, and add to or read Stache's notes (decision 038).
-// Changes to notes go through the app's inbox; reading goes straight to the files.
+// Changes to notes, and text to copy, go through the app's inbox; reading goes straight to the files.
 // Notes are addressed by id, never by title: titles change and can repeat.
 
 let usage = """
@@ -84,16 +84,38 @@ func submit(_ request: NoteRequest) throws -> String {
     return "Done."
 }
 
+/// Asks Stache to put the text on the clipboard, so the command needs no access to the pasteboard
+/// and works inside Claude Code's sandbox (decision 046). If Stache doesn't take the request in
+/// time (it isn't running), the command takes it back and writes the clipboard itself.
+func copy(_ string: String) throws {
+    var inboxError: String?
+    do {
+        let file = try ClipboardRequest.submit(string, to: StachePaths.clipboardInbox)
+        let deadline = Date().addingTimeInterval(ClipboardRequest.wait)
+        while Date() < deadline {
+            if !FileManager.default.fileExists(atPath: file.path) { return }
+            usleep(20_000)
+        }
+        // If removing fails because the file is already gone, Stache took it just now.
+        do { try FileManager.default.removeItem(at: file) } catch {
+            if !FileManager.default.fileExists(atPath: file.path) { return }
+        }
+        inboxError = "Stache isn't running"
+    } catch {
+        inboxError = "couldn't write to Stache's inbox (\(error.localizedDescription))"
+    }
+    NSPasteboard.general.clearContents()
+    guard NSPasteboard.general.setString(string, forType: .string) else {
+        throw Failure("couldn't write to the clipboard: \(inboxError ?? "Stache isn't running"), and the clipboard can't be reached from here")
+    }
+}
+
 func run(_ arguments: [String]) throws -> String? {
     guard let command = arguments.first else { throw Failure(usage) }
     let rest = arguments.dropFirst()
     switch command {
     case "copy":
-        let string = try text(from: rest)
-        NSPasteboard.general.clearContents()
-        guard NSPasteboard.general.setString(string, forType: .string) else {
-            throw Failure("couldn't write to the clipboard")
-        }
+        try copy(try text(from: rest))
         return nil
     case "note":
         return try runNote(Array(rest))
