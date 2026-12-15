@@ -34,27 +34,32 @@ struct Shortcut: Equatable, Sendable {
     // MARK: - Which combinations are allowed
 
     enum Problem: Equatable, Sendable {
-        /// A key on its own or with only ⇧ would take that key from every app. Function keys too:
-        /// a bare F-key hot key didn't fire in a test on macOS 27 (decision 050).
-        case needsModifier
-        /// Esc cancels recording; Return, Tab and Delete are too common to take.
+        /// Needs ⌃ or ⌥. A key on its own or with only ⇧ would take that key from every app, and
+        /// ⌘ combinations are apps' own menu shortcuts (⌘V, ⌘W, …): a global shortcut is handled
+        /// before any app sees the key, so it would break them everywhere. Function keys too: a
+        /// bare F-key hot key didn't fire in a test on macOS 27 (lesson 026).
+        case needsControlOrOption
+        /// Esc, Return, Tab and Delete, and the system's ⌃Space and ⌃Tab.
         case reservedKey
 
         var message: String {
             switch self {
-            case .needsModifier: "Use ⌃, ⌥ or ⌘ together with a key."
-            case .reservedKey: "That key can't be the shortcut."
+            case .needsControlOrOption: "Use ⌃ or ⌥ together with a key."
+            case .reservedKey: "That combination is taken by macOS."
             }
         }
     }
 
     static func check(_ shortcut: Shortcut) -> Problem? {
         let code = Int(shortcut.keyCode)
+        let mods = shortcut.modifiers
         if [kVK_Escape, kVK_Return, kVK_Tab, kVK_Delete, kVK_ForwardDelete].contains(code),
-           shortcut.modifiers.isDisjoint(with: [.control, .option, .command]) {
+           mods.isDisjoint(with: [.control, .option, .command]) {
             return .reservedKey
         }
-        if shortcut.modifiers.isDisjoint(with: [.control, .option, .command]) { return .needsModifier }
+        if mods.isDisjoint(with: [.control, .option]) { return .needsControlOrOption }
+        // ⌃Space / ⌃⇧Space switch input sources; ⌃Tab / ⌃⇧Tab move between tabs in most apps.
+        if [kVK_Space, kVK_Tab].contains(code), mods.subtracting(.shift) == .control { return .reservedKey }
         return nil
     }
 

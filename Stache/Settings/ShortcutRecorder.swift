@@ -3,11 +3,16 @@ import SwiftUI
 
 /// Records the shortcut that opens the drawer (decision 050): click, then press a combination.
 /// Esc cancels. The × turns the shortcut off; the arrow puts the default back.
+///
+/// Recording only listens to keys in the Settings window, and stops when that window closes or
+/// loses focus: the window is kept, not released, so `onDisappear` alone never fires on close.
 struct ShortcutRecorder: View {
+    /// Not read directly: it makes the view redraw when the setting changes.
     @AppStorage(AppSettings.Key.openShortcut) private var stored: String?
     @State private var recording = false
     @State private var hint: String?
     @State private var monitor: Any?
+    @State private var windowObservers: [NSObjectProtocol] = []
 
     private var shortcut: Shortcut? { AppSettings.openShortcut() }
 
@@ -22,25 +27,22 @@ struct ShortcutRecorder: View {
             .accessibilityLabel("Open Stache shortcut")
             .accessibilityValue(label)
 
-            if shortcut != nil && !recording {
-                Button { AppSettings.setOpenShortcut(nil) } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Turn the shortcut off")
-                    .accessibilityLabel("Turn the shortcut off")
-            }
-            if shortcut != .defaultOpen && !recording {
-                Button { AppSettings.setOpenShortcut(.defaultOpen) } label: { Image(systemName: "arrow.uturn.backward.circle.fill") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Use the default, \(Shortcut.defaultOpen.displayName())")
-                    .accessibilityLabel("Use the default shortcut")
-            }
+            // Always both, disabled when they don't apply, so the recorder doesn't move.
+            Button { AppSettings.setOpenShortcut(nil) } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .disabled(shortcut == nil || recording)
+                .help("Turn the shortcut off")
+                .accessibilityLabel("Turn the shortcut off")
+            Button { AppSettings.setOpenShortcut(.defaultOpen) } label: { Image(systemName: "arrow.uturn.backward.circle.fill") }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .disabled(shortcut == .defaultOpen || recording)
+                .help("Use the default, \(Shortcut.defaultOpen.displayName())")
+                .accessibilityLabel("Use the default shortcut")
         }
         .frame(width: SettingsLayout.controlWidth, alignment: .trailing)
         .onDisappear(perform: stopRecording)
-        // Re-read the shortcut when the setting changes.
-        .id(stored)
     }
 
     private var label: String {
@@ -53,12 +55,22 @@ struct ShortcutRecorder: View {
     }
 
     private func startRecording() {
+        // The click that started recording came from the Settings window, so it's the key window.
+        guard let window = NSApp.keyWindow else { return }
         recording = true
         hint = nil
         OpenShortcut.shared.setSuspended(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
+            // Keys for other windows (the drawer) pass through untouched.
+            guard event.window === window else { return event }
             MainActor.assumeIsolated { handle(event) }
             return nil // nothing typed while recording reaches the window
+        }
+        let center = NotificationCenter.default
+        windowObservers = [NSWindow.willCloseNotification, NSWindow.didResignKeyNotification].map { name in
+            center.addObserver(forName: name, object: window, queue: .main) { _ in
+                MainActor.assumeIsolated { stopRecording() }
+            }
         }
     }
 
@@ -79,6 +91,8 @@ struct ShortcutRecorder: View {
     private func stopRecording() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        windowObservers.forEach(NotificationCenter.default.removeObserver)
+        windowObservers = []
         guard recording else { return }
         recording = false
         hint = nil
