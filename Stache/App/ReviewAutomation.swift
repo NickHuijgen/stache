@@ -203,6 +203,9 @@ final class ReviewAutomation {
         return NSPoint(x: x, y: height - y)
     }
 
+    /// Both halves of each click are queued as events, like real ones. Sending the mouse-down
+    /// directly would hang: views such as `NSTextView` track the mouse in a loop that waits for
+    /// the mouse-up, which must already be in the queue.
     private func click(x: Double?, y: Double?, count: Int) throws -> String {
         let location = try eventLocation(x: x, y: y)
         for click in 1...max(1, count) {
@@ -211,7 +214,7 @@ final class ReviewAutomation {
                     with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: click, pressure: 1)
                 else { throw Failure(description: "couldn't make a click") }
-                panel.sendEvent(event)
+                NSApp.postEvent(event, atStart: false)
             }
         }
         return "Clicked \(Int(x ?? 0)),\(Int(y ?? 0))\(count > 1 ? " \(count) times" : "")."
@@ -228,6 +231,28 @@ final class ReviewAutomation {
         guard let event = NSEvent(cgEvent: cgEvent) else { throw Failure(description: "couldn't make a scroll") }
         panel.sendEvent(event)
         return "Scrolled \(Int(dy)) points at \(Int(x ?? 0)),\(Int(y ?? 0))."
+    }
+
+    /// ⌘C, ⌘X and ⌘V in the note editor, against the private clipboard. Text fields can't be
+    /// reached this way: refused rather than sent to the system clipboard.
+    private func clipboardCommand(_ name: String) throws -> String {
+        guard let textView = panel.firstResponder as? NSTextView, textView.isEditable else {
+            throw Failure(description: "cmd+\(name) works in the note editor only (click it first)")
+        }
+        let pasteboard = StacheInstance.pasteboard
+        let selection = textView.selectedRange()
+        switch name {
+        case "c", "x":
+            guard selection.length > 0 else { return "Nothing selected." }
+            pasteboard.clearContents()
+            pasteboard.setString((textView.string as NSString).substring(with: selection), forType: .string)
+            if name == "x" { textView.insertText("", replacementRange: selection) }
+            return name == "c" ? "Copied the selection." : "Cut the selection."
+        default:
+            guard let text = pasteboard.string(forType: .string) else { return "Nothing to paste." }
+            textView.insertText(text, replacementRange: selection)
+            return "Pasted."
+        }
     }
 
     private static let keyCodes: [String: UInt16] = [
@@ -269,6 +294,10 @@ final class ReviewAutomation {
             characters: flags.contains(.shift) ? characters.uppercased() : characters,
             charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
         else { throw Failure(description: "couldn't make a key press") }
+        // Copy, cut and paste use the review copy's private clipboard, never the user's.
+        if flags == [.command], ["c", "x", "v"].contains(name) {
+            return try clipboardCommand(name)
+        }
         // The drawer's own keys first (Esc, note shortcuts), then whatever has focus in the drawer.
         if drawer.handleDrawerKey(event) { return "Pressed \(combo) (drawer shortcut)." }
         if !flags.isDisjoint(with: [.command, .control, .option]), panel.performKeyEquivalent(with: event) {

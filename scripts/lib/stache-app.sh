@@ -13,7 +13,10 @@ app_running() { pgrep -f "$1/Contents/MacOS/Stache" >/dev/null; }
 quit_app() {
     # Quit gracefully so Stache saves (lesson 020). Right after a launch the app may not answer yet:
     # that's not an error.
-    osascript -e "if application id \"$2\" is running then tell application id \"$2\" to quit" >/dev/null 2>&1 || true
+    # A copy that doesn't answer would otherwise block for the 2-minute Apple event timeout.
+    osascript -e "with timeout of 3 seconds" \
+        -e "if application id \"$2\" is running then tell application id \"$2\" to quit" \
+        -e "end timeout" >/dev/null 2>&1 || true
     for _ in $(seq 30); do app_running "$1" || return 0; sleep 0.1; done
     pkill -f "$1/Contents/MacOS/Stache" || true
     sleep 0.5

@@ -62,7 +62,12 @@ os.rename(tmp, os.path.join(folder, f"{name}.json"))
 PY2
     local result="$AUTOMATION/$name.result"
     for _ in $(seq 100); do [ -s "$result" ] && break; sleep 0.05; done
-    [ -s "$result" ] || { echo "The review copy didn't answer." >&2; exit 1; }
+    if [ ! -s "$result" ]; then
+        # Take the request back, so a copy that recovers later doesn't replay a stale command.
+        rm -f "$AUTOMATION/$name.json"
+        echo "The review copy didn't answer. If it hangs, run '$0 stop' and '$0 start'." >&2
+        exit 1
+    fi
     python3 - "$result" <<'PY2'
 import json, sys
 r = json.load(open(sys.argv[1]))

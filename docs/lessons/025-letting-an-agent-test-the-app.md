@@ -12,5 +12,8 @@ Building the review loop (decision 047), computer use was the obvious way to let
 - Any window shown for automated testing must not become key (`canBecomeKey` false), or it takes the user's keyboard.
 - `NSView.cacheDisplay(in:to:)` renders a window's views to an image without Screen Recording permission. Behind-window materials render as a plain fill.
 - For an element list, walk `accessibilityChildren()`, and fall back to `subviews` for plain container views, which hide their children from accessibility.
+- Synthesized clicks: queue them with `NSApp.postEvent`. A mouse-down passed to `NSWindow.sendEvent` hangs in `NSTextView`'s tracking loop, which waits for a mouse-up that hasn't been sent yet.
+- SwiftUI `.onKeyPress` doesn't see keys sent to a window that isn't key.
+- AppleScript `quit` on an app that hangs blocks for 2 minutes: wrap it in `with timeout of 3 seconds`.
 - Keys sent with `NSWindow.sendEvent` skip `NSEvent` local monitors. Call the drawer's key handling (`handleDrawerKey`) first.
 - Two copies of the app share the executable name `Stache`: never quit or check for it with `pkill -x` or `application "Stache"`.

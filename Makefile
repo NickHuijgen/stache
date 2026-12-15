@@ -19,7 +19,7 @@ install: generate
 	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) $(SIGNING) build
 	# Quit gracefully first so Stache saves open notes; pkill only if it's still running.
 	# By bundle ID and path: the review copy (decision 047) is also called Stache and must keep running.
-	-osascript -e 'if application id "app.stache.Stache" is running then tell application id "app.stache.Stache" to quit'
+	-osascript -e 'with timeout of 3 seconds' -e 'if application id "app.stache.Stache" is running then tell application id "app.stache.Stache" to quit' -e 'end timeout'
 	-sleep 1
 	-pkill -f /Applications/Stache.app/Contents/MacOS/Stache
 	rm -rf /Applications/Stache.app

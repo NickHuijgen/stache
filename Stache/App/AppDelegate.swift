@@ -7,7 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItemController: StatusItemController?
     private var edgeGestureMonitor: EdgeGestureMonitor?
     private let clipStore = ClipStore(images: ImageFileStore(directory: ImageFileStore.defaultDirectory))
-    private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
+    private lazy var clipboardMonitor = StacheInstance.isReview
+        // The review copy's clips come from the reviewer, not from the user's frontmost app (decision 047).
+        ? ClipboardMonitor(store: clipStore, frontmostBundleID: { nil })
+        : ClipboardMonitor(store: clipStore)
     private var notes: NotesLibrary?
     private var settingsWindow: SettingsWindowController?
     private var reviewAutomation: ReviewAutomation?
