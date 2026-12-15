@@ -34,7 +34,7 @@ struct ClipEditor: NSViewRepresentable {
         textView.string = initialText
         textView.delegate = context.coordinator
 
-        let scrollView = NSScrollView()
+        let scrollView = ContainedScrollView()
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
@@ -69,5 +69,60 @@ struct ClipEditor: NSViewRepresentable {
 final class ClipEditorTextView: NSTextView {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         performStandardEditingShortcut(event) || super.performKeyEquivalent(with: event)
+    }
+}
+
+/// The editor's scroll view keeps its scrolling to itself (decision 048): a swipe that would go past
+/// its top or bottom, momentum included, stops there instead of carrying on into the clipboard
+/// history around it. When the clip fits and there's nothing to scroll, the history scrolls as usual.
+final class ContainedScrollView: NSScrollView {
+    override func scrollWheel(with event: NSEvent) {
+        let visible = contentView.documentVisibleRect
+        let maxOffset = (documentView?.frame.height ?? 0) - visible.height
+        if ScrollContainment.swallows(deltaY: event.scrollingDeltaY, offset: visible.minY, maxOffset: maxOffset) {
+            return
+        }
+        super.scrollWheel(with: event)
+    }
+}
+
+/// Pure rule for `ContainedScrollView`, so it can be tested.
+enum ScrollContainment {
+    /// - Parameters:
+    ///   - deltaY: the event's `scrollingDeltaY`: positive moves toward the top, negative toward the bottom.
+    ///   - offset: how far the content is scrolled down from the top (a flipped document).
+    ///   - maxOffset: how far it can scroll; 0 or less when everything fits.
+    /// - Returns: whether to drop the event instead of letting it reach the scroll view around this one.
+    nonisolated static func swallows(deltaY: CGFloat, offset: CGFloat, maxOffset: CGFloat) -> Bool {
+        guard maxOffset > 0.5 else { return false } // nothing to scroll here: let the history scroll
+        if deltaY < 0 { return offset >= maxOffset - 0.5 } // down, already at the bottom
+        if deltaY > 0 { return offset <= 0.5 } // up, already at the top
+        return false
+    }
+}
+
+/// Whether a swipe up over the drawer may close it, given the scroll views under the pointer
+/// (decision 048). Pure, so it can be tested.
+enum CloseSwipeRule {
+    struct ScrollState: Equatable, Sendable {
+        /// A `ContainedScrollView`: it never hands its scrolling on.
+        var keepsItsScrolling: Bool
+        /// Its content is taller than it.
+        var overflows: Bool
+        /// It can still scroll toward the bottom.
+        var canScrollDown: Bool
+    }
+
+    /// - Parameter chain: the scroll views under the pointer, innermost first.
+    /// - Returns: true when the swipe is a scroll, not a close: some scroll view still takes it, or
+    ///   a scroll view that keeps its scrolling to itself has content to scroll (at its end it drops
+    ///   the swipe; it mustn't close the drawer instead).
+    nonisolated static func blocks(_ chain: [ScrollState]) -> Bool {
+        for view in chain {
+            if view.canScrollDown { return true }
+            if view.keepsItsScrolling && view.overflows { return true }
+            // Otherwise the scroll passes on to the scroll view around this one.
+        }
+        return false
     }
 }

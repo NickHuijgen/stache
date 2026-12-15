@@ -228,16 +228,26 @@ final class DrawerController {
         return true
     }
 
+    /// Whether the scroll under the pointer still belongs to a scroll view, so a swipe there must
+    /// not close the drawer. Looks at every scroll view from the innermost outwards (decision 048).
     private static func canScrollFurtherDown(at event: NSEvent) -> Bool {
         guard let contentView = event.window?.contentView,
-              let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),
-              let scrollView = hit.enclosingScrollView,
-              let document = scrollView.documentView
+              let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil))
         else { return false }
-        let visible = scrollView.contentView.documentVisibleRect
-        let docHeight = document.frame.height
-        guard docHeight > visible.height + 1 else { return false }
-        return document.isFlipped ? visible.maxY < docHeight - 1 : visible.minY > 1
+        var chain: [CloseSwipeRule.ScrollState] = []
+        var scrollView = hit.enclosingScrollView
+        while let current = scrollView {
+            if let document = current.documentView {
+                let visible = current.contentView.documentVisibleRect
+                let docHeight = document.frame.height
+                let overflows = docHeight > visible.height + 1
+                let canScrollDown = overflows && (document.isFlipped ? visible.maxY < docHeight - 1 : visible.minY > 1)
+                chain.append(.init(keepsItsScrolling: current is ContainedScrollView, overflows: overflows,
+                                   canScrollDown: canScrollDown))
+            }
+            scrollView = current.enclosingScrollView
+        }
+        return CloseSwipeRule.blocks(chain)
     }
 
     // MARK: - Geometry
