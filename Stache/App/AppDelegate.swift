@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipStore = ClipStore(images: ImageFileStore(directory: ImageFileStore.defaultDirectory))
     private lazy var clipboardMonitor = ClipboardMonitor(store: clipStore)
     private var notes: NotesLibrary?
+    private var clipboardInbox: ClipboardInbox?
     private var settingsWindow: SettingsWindowController?
 
     /// Unit tests run hosted in the app; don't touch the real pasteboard, history or scratchpad files then.
@@ -75,6 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await clipStore.load() }
         monitor.refreshAccess()
+        // Text from `stache copy` (decision 046).
+        let inbox = ClipboardInbox()
+        inbox.start()
+        clipboardInbox = inbox
         drawer.prewarm()
 
         // `open -a Stache --args --settings` opens Settings directly (handy for testing).

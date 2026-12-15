@@ -7,3 +7,4 @@ Lets Claude Code put text on your clipboard and add to your Stache notes with th
   - Copying and adding notes run without asking.
   - Listing and reading notes ask every time.
   - Reading the Stache folder directly is denied, so `stache note read` (which asks) is the only way in.
+  - If you use Claude Code's sandbox: it may write to `~/Library/Application Support/Stache/Inbox/` and nowhere else in the Stache folder. Every change, including `stache copy`, is a file dropped there for Stache to apply (decision 046). Don't add `stache` to `sandbox.excludedCommands`: it isn't needed, and an excluded command runs with your full access.

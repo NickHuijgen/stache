@@ -16,6 +16,22 @@ enum StachePaths {
     /// Requests from the `stache` command, waiting for the app to apply them.
     static var inbox: URL { support.appending(path: "Inbox", directoryHint: .isDirectory) }
 
+    /// Text from `stache copy`, waiting for the app to put it on the clipboard (decision 046).
+    /// Inside `Inbox/`, so one sandbox rule for the inbox covers both kinds of request.
+    static var clipboardInbox: URL { inbox.appending(path: "Clipboard", directoryHint: .isDirectory) }
+
+    /// A request file's name: microseconds since 1970, so requests sort in the order they were
+    /// made, even one right after the other. Then a UUID, so two at once can't collide.
+    static func requestName(at date: Date, extension ext: String) -> String {
+        String(format: "%018.0f", date.timeIntervalSince1970 * 1_000_000) + "-\(UUID().uuidString).\(ext)"
+    }
+
+    /// When a request was made, read back from its file name.
+    static func requestDate(of url: URL) -> Date? {
+        guard let micros = Double(url.lastPathComponent.prefix(while: \.isNumber)) else { return nil }
+        return Date(timeIntervalSince1970: micros / 1_000_000)
+    }
+
     static func index(in notes: URL) -> URL {
         notes.appending(path: "index.json", directoryHint: .notDirectory)
     }
@@ -69,9 +85,7 @@ struct NoteRequest: Codable, Equatable, Sendable {
     /// were made. Returns the file, so the caller can wait for the app to pick it up.
     func submit(to inbox: URL, now: Date = Date()) throws -> URL {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        // Microseconds, so requests made one right after the other still sort in order.
-        let stamp = String(format: "%018.0f", now.timeIntervalSince1970 * 1_000_000)
-        let url = inbox.appending(path: "\(stamp)-\(UUID().uuidString).json", directoryHint: .notDirectory)
+        let url = inbox.appending(path: StachePaths.requestName(at: now, extension: "json"), directoryHint: .notDirectory)
         try JSONEncoder().encode(self).write(to: url, options: .atomic)
         return url
     }

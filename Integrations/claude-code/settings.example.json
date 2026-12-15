@@ -13,5 +13,12 @@
     "deny": [
       "Read(~/Library/Application Support/Stache/**)"
     ]
+  },
+  "sandbox": {
+    "filesystem": {
+      "allowWrite": [
+        "~/Library/Application Support/Stache/Inbox"
+      ]
+    }
   }
 }
