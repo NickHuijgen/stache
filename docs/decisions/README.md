@@ -52,3 +52,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 045 | [The spec is retired; README and decisions describe Stache](045-remove-spec.md) | Process | Accepted 2026-12-14 |
 | 046 | [`stache copy` goes through the app, so the command works in Claude Code's sandbox](046-copy-through-the-inbox.md) | Feature / Security | Accepted 2026-12-15 |
 | 047 | [Every PR is reviewed by a separate agent, which tests a review copy of Stache](047-review-loop-and-review-copy.md) | Process / Tooling | Accepted 2026-12-15 |
+| 048 | [Scrolling in the clip editor stays in the editor](048-clip-editor-keeps-its-scrolling.md) | Feature | Accepted 2026-12-15 |

@@ -112,7 +112,7 @@ final class ReviewAutomation {
         case "key":
             return try key(request.key ?? "")
         case "scroll":
-            return try scroll(x: request.x, y: request.y, dy: request.dy ?? 0)
+            return try await scroll(x: request.x, y: request.y, dy: request.dy ?? 0)
         default:
             throw Failure(description: "unknown action \"\(request.action)\"")
         }
@@ -244,17 +244,46 @@ final class ReviewAutomation {
         return "Clicked \(Int(x ?? 0)),\(Int(y ?? 0))\(count > 1 ? " \(count) times" : "")."
     }
 
-    private func scroll(x: Double?, y: Double?, dy: Double) throws -> String {
+    /// A trackpad-style swipe: a scroll gesture (began, changed…, ended) followed by momentum,
+    /// one event per frame. How AppKit hands a scroll from one scroll view to the one around
+    /// it depends on these phases, so a plain wheel event wouldn't show it.
+    private func scroll(x: Double?, y: Double?, dy: Double) async throws -> String {
         let location = try eventLocation(x: x, y: y)
-        let onScreen = panel.convertPoint(toScreen: location)
+        // An event made from a CGEvent belongs to no window, so its location comes out as screen
+        // coordinates, and the window then reads them as its own. Place it at the window point.
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        guard let cgEvent = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
-                                    wheel1: Int32(-dy), wheel2: 0, wheel3: 0)
-        else { throw Failure(description: "couldn't make a scroll") }
-        cgEvent.location = CGPoint(x: onScreen.x, y: primaryHeight - onScreen.y) // CG: top-left origin
-        guard let event = NSEvent(cgEvent: cgEvent) else { throw Failure(description: "couldn't make a scroll") }
-        panel.sendEvent(event)
-        return "Scrolled \(Int(dy)) points at \(Int(x ?? 0)),\(Int(y ?? 0))."
+        let point = CGPoint(x: location.x, y: primaryHeight - location.y) // CG: top-left origin
+
+        // (scroll phase, momentum phase, delta). Phases: 1 began, 2 changed, 4 ended; momentum 1 began, 2 continue, 3 end.
+        var steps: [(Int64, Int64, Double)] = [(1, 0, 0)]
+        let step = dy >= 0 ? -20.0 : 20.0 // positive dy scrolls down: content moves up
+        var remaining = abs(dy)
+        while remaining > 0 {
+            let amount = min(remaining, 20)
+            steps.append((2, 0, step * amount / 20))
+            remaining -= amount
+        }
+        steps.append((4, 0, 0))
+        steps.append((0, 1, step / 2))
+        for _ in 0..<5 { steps.append((0, 2, step / 4)) }
+        steps.append((0, 3, 0))
+
+        for (phase, momentum, delta) in steps {
+            guard let cgEvent = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                                        wheel1: Int32(delta), wheel2: 0, wheel3: 0)
+            else { throw Failure(description: "couldn't make a scroll") }
+            cgEvent.location = point
+            cgEvent.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            cgEvent.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            cgEvent.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+            cgEvent.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: delta)
+            cgEvent.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: delta)
+            guard let event = NSEvent(cgEvent: cgEvent) else { throw Failure(description: "couldn't make a scroll") }
+            // Straight to the window: a queued scroll event reaches no window in an app that isn't active.
+            panel.sendEvent(event)
+            try? await Task.sleep(for: .milliseconds(16)) // about one frame, like a real swipe
+        }
+        return "Swiped \(Int(dy)) points at \(Int(x ?? 0)),\(Int(y ?? 0)) (positive scrolls down), with momentum."
     }
 
     /// ⌘C, ⌘X and ⌘V in the note editor or a focused text field (whose field editor is also an
