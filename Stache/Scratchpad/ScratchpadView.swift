@@ -31,8 +31,8 @@ struct ScratchpadView: View {
             .overlay(alignment: .topTrailing) {
                 if library.showsMarkdownHelp {
                     MarkdownHelp { library.showsMarkdownHelp = false }
-                        .padding(.top, 40)
-                        .padding([.trailing, .bottom], 10)
+                        .padding(.top, 38)
+                        .padding([.trailing, .bottom], 8)
                 }
             }
             .overlay(alignment: .bottomTrailing) {

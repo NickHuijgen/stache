@@ -7,7 +7,7 @@ struct MarkdownHelp: View {
     let onClose: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Markdown").font(.headline)
                 Spacer()
@@ -23,7 +23,7 @@ struct MarkdownHelp: View {
                 ScrollView { list }
             }
         }
-        .padding(14)
+        .padding(12)
         .frame(width: 330)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
@@ -31,8 +31,8 @@ struct MarkdownHelp: View {
     }
 
     private var list: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 2) {
                 ForEach(Self.hints) { hint in
                     GridRow {
                         Text(hint.syntax)
@@ -73,7 +73,9 @@ struct MarkdownHelp: View {
         }
     }
 
-    /// Everything the editor styles (MarkdownStyler's "Supported" list), in the order people reach for it.
+    /// The common form of everything the editor styles (MarkdownStyler's "Supported" list), in the
+    /// order people reach for it. The alternatives (`__bold__`, `_italic_`, `*` and `+` lists) are
+    /// named in the tips rather than given rows, to keep the card short.
     static let hints: [Hint] = [
         Hint("# Heading", .heading(level: 1)) { Text("Heading").font(.title3.bold()) },
         Hint("## Heading", .heading(level: 2)) { Text("Heading").font(.headline) },
@@ -105,6 +107,7 @@ struct MarkdownHelp: View {
     ]
 
     static let tips = [
+        "__bold__, _italic_ and * or + list markers work too.",
         "Return continues a list; Return on an empty item ends it.",
         "Tab and ⇧Tab indent and outdent a list item.",
         "Click a checkbox to tick it. ⌘-click a link to open it.",
