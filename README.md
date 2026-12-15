@@ -12,7 +12,7 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
   - Search by text, or by the app you copied from.
   - Password managers are skipped by default, and you can pause capturing at any time.
 - **Notes.**
-  - Several markdown notes in a collapsible sidebar, styled as you type: headings, lists, checkboxes, code and links.
+  - Several markdown notes in a collapsible sidebar, styled as you type: headings, lists, checkboxes, code and links. The **?** next to the title (or ⌘/) shows a cheat sheet of the markdown it understands.
   - Pin the ones you use most, and search them by title.
   - Each note is a plain `.md` file.
 - **Command line and Claude Code.** A `stache` command puts text on the clipboard and adds to notes, with a ready-made skill for [Claude Code](https://claude.com/claude-code).
@@ -119,6 +119,7 @@ Keyboard shortcuts work while the search field has focus:
 | ⌘N | New note |
 | ⌃Tab / ⌃⇧Tab, or ⇧⌘] / ⇧⌘[ | Next / previous note |
 | ⌥⌘S | Show or hide the notes list (hidden, it shrinks to a slim rail of note initials you can click) |
+| ⌘/ | Show or hide the markdown cheat sheet (Esc closes it too) |
 | ⌘F | Find |
 | ⌘-click | Open a link |
 

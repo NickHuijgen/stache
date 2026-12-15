@@ -7,14 +7,17 @@ enum NotesKeyCommand: Equatable {
     case nextNote
     case previousNote
     case toggleSidebar
+    case toggleMarkdownHelp
 
     private static let tabKey: UInt16 = 48
     private static let leftBracketKey: UInt16 = 33
     private static let rightBracketKey: UInt16 = 30
+    private static let slashKey: UInt16 = 44
 
     /// - ⌘N: new note
     /// - ⌃Tab / ⌃⇧Tab and ⇧⌘] / ⇧⌘[: next / previous note
     /// - ⌥⌘S: show or hide the sidebar (as in Apple Notes)
+    /// - ⌘/: show or hide the markdown help (decision 049)
     init?(keyCode: UInt16, charactersIgnoringModifiers: String?, modifierFlags: NSEvent.ModifierFlags) {
         let flags = modifierFlags.intersection([.command, .shift, .option, .control])
         let key = charactersIgnoringModifiers?.lowercased()
@@ -31,6 +34,8 @@ enum NotesKeyCommand: Equatable {
             self = .previousNote
         case [.command, .option] where keyCode == 1 /* S */ || key == "s" || key == "ß":
             self = .toggleSidebar
+        case [.command] where keyCode == Self.slashKey || key == "/":
+            self = .toggleMarkdownHelp
         default:
             return nil
         }

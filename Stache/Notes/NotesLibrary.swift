@@ -52,6 +52,8 @@ final class NotesLibrary {
     var renamingID: UUID?
     /// Bumped to ask the title header to take focus (new note).
     private(set) var titleFocusRequest = 0
+    /// The markdown cheat sheet over the note (decision 049).
+    var showsMarkdownHelp = false
     private(set) var lastError: String?
 
     @ObservationIgnored weak var editor: NoteEditor?

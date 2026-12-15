@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         drawer.onShow = { monitor.refreshAccess() }
         drawer.onHide = {
             editSession.end()
+            notes.showsMarkdownHelp = false
             Task { await notes.save() }
         }
         drawer.onKeyDown = { event in
@@ -52,7 +53,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .nextNote: notes.selectNext()
             case .previousNote: notes.selectPrevious()
             case .toggleSidebar: AppSettings.setNotesSidebarCollapsed(!AppSettings.notesSidebarCollapsed())
+            case .toggleMarkdownHelp: notes.showsMarkdownHelp.toggle()
             }
+            return true
+        }
+        // Esc closes the markdown help before it closes the drawer (decision 049).
+        drawer.onEscape = {
+            guard notes.showsMarkdownHelp else { return false }
+            notes.showsMarkdownHelp = false
             return true
         }
         drawerController = drawer

@@ -28,6 +28,13 @@ struct ScratchpadView: View {
                 NoteTitleHeader()
                 MarkdownTextView(library: library)
             }
+            .overlay(alignment: .topTrailing) {
+                if library.showsMarkdownHelp {
+                    MarkdownHelp { library.showsMarkdownHelp = false }
+                        .padding(.top, 38)
+                        .padding([.trailing, .bottom], 8)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if let error = library.active?.lastError ?? library.lastError {
                     Label(error, systemImage: "exclamationmark.triangle")
