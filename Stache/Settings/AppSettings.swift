@@ -13,6 +13,8 @@ enum AppSettings {
         static let scratchpadFontSize = "scratchpadFontSize"
         static let notesSidebarCollapsed = "notesSidebarCollapsed"
         static let excludedBundleIDs = ExclusionList.defaultsKey
+        /// `Shortcut.stored`; an empty string means off, no value means the default (decision 050).
+        static let openShortcut = "openShortcut"
     }
 
     /// Where the drawer opens and where the top-edge gesture works.
@@ -80,6 +82,16 @@ enum AppSettings {
 
     static func setNotesSidebarCollapsed(_ collapsed: Bool, _ defaults: UserDefaults = .standard) {
         defaults.set(collapsed, forKey: Key.notesSidebarCollapsed)
+    }
+
+    /// The shortcut that opens the drawer, or nil when it's turned off (decision 050).
+    static func openShortcut(_ defaults: UserDefaults = .standard) -> Shortcut? {
+        guard let stored = defaults.string(forKey: Key.openShortcut) else { return .defaultOpen }
+        return Shortcut(stored: stored)
+    }
+
+    static func setOpenShortcut(_ shortcut: Shortcut?, _ defaults: UserDefaults = .standard) {
+        defaults.set(shortcut?.stored ?? "", forKey: Key.openShortcut)
     }
 
     static func clearHistoryOnQuit(_ defaults: UserDefaults = .standard) -> Bool {

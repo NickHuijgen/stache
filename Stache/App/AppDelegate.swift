@@ -70,6 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The review copy has no menu bar icon and no top-edge gesture, so it can't get in the way of
         // the user's Stache running next to it (decision 047).
         if !StacheInstance.isReview {
+            OpenShortcut.shared.start { [weak drawer] in drawer?.toggle() }
+        }
+        if !StacheInstance.isReview {
             let statusItem = StatusItemController(
                 onToggle: { drawer.toggle() },
                 onOpenSettings: {
@@ -102,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // and drive it; a menu-bar-only app isn't listed there.
         if StacheInstance.isReview {
             NSApp.setActivationPolicy(.regular)
-            let automation = ReviewAutomation(drawer: drawer)
+            let automation = ReviewAutomation(drawer: drawer, settings: settings)
             automation.start()
             reviewAutomation = automation
         }
