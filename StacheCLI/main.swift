@@ -88,7 +88,9 @@ func submit(_ request: NoteRequest) throws -> String {
 /// and works inside Claude Code's sandbox (decision 046). If Stache doesn't take the request in
 /// time (it isn't running), the command takes it back and writes the clipboard itself.
 func copy(_ string: String) throws {
-    if let file = try? ClipboardRequest.submit(string, to: StachePaths.clipboardInbox) {
+    var inboxError: String?
+    do {
+        let file = try ClipboardRequest.submit(string, to: StachePaths.clipboardInbox)
         let deadline = Date().addingTimeInterval(ClipboardRequest.wait)
         while Date() < deadline {
             if !FileManager.default.fileExists(atPath: file.path) { return }
@@ -98,10 +100,13 @@ func copy(_ string: String) throws {
         do { try FileManager.default.removeItem(at: file) } catch {
             if !FileManager.default.fileExists(atPath: file.path) { return }
         }
+        inboxError = "Stache isn't running"
+    } catch {
+        inboxError = "couldn't write to Stache's inbox (\(error.localizedDescription))"
     }
     NSPasteboard.general.clearContents()
     guard NSPasteboard.general.setString(string, forType: .string) else {
-        throw Failure("couldn't write to the clipboard: Stache isn't running, and the clipboard can't be reached from here")
+        throw Failure("couldn't write to the clipboard: \(inboxError ?? "Stache isn't running"), and the clipboard can't be reached from here")
     }
 }
 

@@ -10,11 +10,11 @@ enum ClipboardRequest {
     /// so a late start can't replace what is on the clipboard now.
     static let maxAge: TimeInterval = 5
 
-    /// Writes the request atomically and returns its file.
+    /// Writes the request atomically, inside `directory` only, and returns its file.
     static func submit(_ text: String, to directory: URL, now: Date = Date()) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appending(path: StachePaths.requestName(at: now, extension: "txt"), directoryHint: .notDirectory)
-        try Data(text.utf8).write(to: url, options: .atomic)
+        try StachePaths.writeRequest(Data(text.utf8), to: url)
         return url
     }
 

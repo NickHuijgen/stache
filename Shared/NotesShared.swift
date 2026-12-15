@@ -26,6 +26,21 @@ enum StachePaths {
         String(format: "%018.0f", date.timeIntervalSince1970 * 1_000_000) + "-\(UUID().uuidString).\(ext)"
     }
 
+    /// Writes a request file atomically without leaving its folder: a hidden temporary file next
+    /// to it, then a rename. Foundation's `.atomic` writes its temporary file elsewhere, which
+    /// Claude Code's sandbox refuses even when the inbox is allowed (decision 046).
+    /// Readers skip hidden files, so they never see a half-written request.
+    static func writeRequest(_ data: Data, to url: URL) throws {
+        let temporary = url.deletingLastPathComponent().appending(
+            path: "." + url.lastPathComponent + ".tmp", directoryHint: .notDirectory)
+        try data.write(to: temporary)
+        guard rename(temporary.path, url.path) == 0 else {
+            let code = errno
+            try? FileManager.default.removeItem(at: temporary)
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSUnderlyingErrorKey: POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)])
+        }
+    }
+
     /// When a request was made, read back from its file name.
     static func requestDate(of url: URL) -> Date? {
         guard let micros = Double(url.lastPathComponent.prefix(while: \.isNumber)) else { return nil }
@@ -86,7 +101,7 @@ struct NoteRequest: Codable, Equatable, Sendable {
     func submit(to inbox: URL, now: Date = Date()) throws -> URL {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let url = inbox.appending(path: StachePaths.requestName(at: now, extension: "json"), directoryHint: .notDirectory)
-        try JSONEncoder().encode(self).write(to: url, options: .atomic)
+        try StachePaths.writeRequest(JSONEncoder().encode(self), to: url)
         return url
     }
 }
