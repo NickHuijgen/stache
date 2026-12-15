@@ -68,13 +68,13 @@ PY2
         echo "The review copy didn't answer. If it hangs, run '$0 stop' and '$0 start'." >&2
         exit 1
     fi
-    python3 - "$result" <<'PY2'
+    local status=0
+    python3 - "$result" <<'PY2' || status=$?
 import json, sys
 r = json.load(open(sys.argv[1]))
 print(r["output"])
 sys.exit(0 if r["ok"] else 1)
 PY2
-    local status=$?
     rm -f "$result"
     return $status
 }

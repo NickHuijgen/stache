@@ -41,7 +41,7 @@ The first attempt drove the installed Stache through computer use, swapping the 
 ## Consequences
 - The review copy's screenshots show a plain background where the drawer is frosted, and its clicks are synthesized. Its code paths for the menu bar icon, the top-edge gesture and the system clipboard aren't exercised. The reviewer lists what the user must check by hand instead.
 - **Keys reach the drawer's own shortcuts and the note editor, but not SwiftUI key handling** (`.onKeyPress`, such as the clipboard list's arrows and Return). That needs the window to be key, which would take the user's keyboard. Those keys are on the reviewer's "check by hand" list.
-- **Clipboard:** what Stache records and writes uses the private pasteboard. ⌘C, ⌘X and ⌘V sent to the note editor through `ReviewAutomation` use it too. Text fields' own copy and paste would use the system clipboard, so the automation refuses them there.
+- **Clipboard:** what Stache records and writes uses the private pasteboard. ⌘C, ⌘X and ⌘V sent through `ReviewAutomation` use it too, in the note editor and in a focused text field. Anywhere else they're refused rather than sent to the system clipboard.
 - Buttons and rows built from plain SwiftUI views don't show up in `elements`. The reviewer clicks them by position from a screenshot.
 - `ReviewAutomation` ships in the real app's binary, but only the review copy creates it.
 - A review takes several minutes and an extra build in `build-review/`.

@@ -47,19 +47,31 @@ final class ReviewAutomation {
         processRequests()
     }
 
+    /// Requests run one at a time, in order; some wait for queued events (a click) to be handled.
+    private var running: Task<Void, Never>?
+
     private func processRequests() {
+        let previous = running
+        running = Task { [weak self] in
+            await previous?.value
+            await self?.processPending()
+        }
+    }
+
+    private func processPending() async {
         let files = (try? FileManager.default.contentsOfDirectory(
             at: Self.directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         for file in files.filter({ $0.pathExtension == "json" }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             let result: Result
             do {
                 let request = try JSONDecoder().decode(Request.self, from: Data(contentsOf: file))
-                result = Result(ok: true, output: try perform(request))
+                result = Result(ok: true, output: try await perform(request))
             } catch {
                 result = Result(ok: false, output: "\(error)")
             }
             let out = file.deletingPathExtension().appendingPathExtension("result")
-            try? JSONEncoder().encode(result).write(to: out)
+            // Atomic: the script waits for a non-empty file and must never read half of one.
+            try? JSONEncoder().encode(result).write(to: out, options: .atomic)
             try? FileManager.default.removeItem(at: file)
         }
     }
@@ -70,7 +82,7 @@ final class ReviewAutomation {
 
     private var panel: NSPanel { drawer.window }
 
-    private func perform(_ request: Request) throws -> String {
+    private func perform(_ request: Request) async throws -> String {
         switch request.action {
         case "open":
             drawer.show()
@@ -94,7 +106,7 @@ final class ReviewAutomation {
             }
             return "Pressed element \(request.index ?? -1)."
         case "type":
-            return try type(request.text ?? "", into: request.index)
+            return try await type(request.text ?? "", into: request.index)
         case "click":
             return try click(x: request.x, y: request.y, count: request.count ?? 1)
         case "key":
@@ -170,6 +182,8 @@ final class ReviewAutomation {
     }
 
     private func element(_ index: Int?) throws -> NSAccessibilityElementProtocol {
+        // After a restart the numbers from an earlier `elements` call still apply: list them again.
+        if elements.isEmpty { _ = listElements() }
         guard let index, elements.indices.contains(index) else {
             throw Failure(description: "no element \(index ?? -1): run `elements` first")
         }
@@ -179,7 +193,7 @@ final class ReviewAutomation {
     // MARK: - Doing
 
     /// Inserts text where the element's caret is (a text field or the note editor), like typing.
-    private func type(_ text: String, into index: Int?) throws -> String {
+    private func type(_ text: String, into index: Int?) async throws -> String {
         try requireOpen()
         let target = try element(index)
         if let textView = target as? NSTextView {
@@ -190,9 +204,18 @@ final class ReviewAutomation {
         guard let element = target as? NSAccessibilityProtocol else {
             throw Failure(description: "element \(index ?? -1) doesn't take text")
         }
-        element.setAccessibilityFocused(true)
+        // A SwiftUI field only takes text once it has focus: click its centre, like a user would,
+        // and let the queued click be handled before typing.
+        let frame = windowFrame(of: element.accessibilityFrame())
+        _ = try click(x: frame.midX, y: frame.midY, count: 1)
+        try? await Task.sleep(for: .milliseconds(150))
+        let before = element.accessibilityValue() as? String ?? ""
         element.setAccessibilitySelectedText(text)
-        return "Typed into element \(index ?? -1)."
+        let after = element.accessibilityValue() as? String ?? ""
+        guard text.isEmpty || after != before else {
+            throw Failure(description: "element \(index ?? -1) didn't take the text (its value is unchanged)")
+        }
+        return "Typed into element \(index ?? -1); its value is now \"\(after.prefix(60))\"."
     }
 
     /// A window point from the top-left, as AppKit's bottom-left window coordinates.
@@ -233,11 +256,12 @@ final class ReviewAutomation {
         return "Scrolled \(Int(dy)) points at \(Int(x ?? 0)),\(Int(y ?? 0))."
     }
 
-    /// ⌘C, ⌘X and ⌘V in the note editor, against the private clipboard. Text fields can't be
-    /// reached this way: refused rather than sent to the system clipboard.
+    /// ⌘C, ⌘X and ⌘V in the note editor or a focused text field (whose field editor is also an
+    /// `NSTextView`), always against the private clipboard. Anything else is refused rather than
+    /// sent to the system clipboard.
     private func clipboardCommand(_ name: String) throws -> String {
         guard let textView = panel.firstResponder as? NSTextView, textView.isEditable else {
-            throw Failure(description: "cmd+\(name) works in the note editor only (click it first)")
+            throw Failure(description: "cmd+\(name) needs the note editor or a text field to have focus (click it first)")
         }
         let pasteboard = StacheInstance.pasteboard
         let selection = textView.selectedRange()
