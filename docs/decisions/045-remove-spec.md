@@ -25,7 +25,7 @@
 ## Ideas from the spec that aren't built yet
 These are the spec's "later" items that are still open. They're not commitments.
 1. **Send to Apple Notes:** create a note in a "Stache" folder through AppleScript. Needs the Automation permission. Never read Apple Notes' database.
-2. **Global keyboard shortcut to open the drawer:** Carbon `RegisterEventHotKey`, which needs no permission.
+2. **Global keyboard shortcut to open the drawer:** Carbon `RegisterEventHotKey`, which needs no permission. *Built: decision 050.*
 3. **Auto-paste after choosing a clip:** synthesise ⌘V. Needs Accessibility permission, so it's opt-in.
 4. **Choose the notes folder,** e.g. iCloud Drive (see the consequences in 036).
 5. **Hide markdown syntax characters** when the cursor isn't on the line.

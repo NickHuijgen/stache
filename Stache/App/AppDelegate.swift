@@ -67,9 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = clipStore
         let settings = SettingsWindowController(clearHistory: { store.clearHistory() })
         settingsWindow = settings
-        // The review copy has no menu bar icon and no top-edge gesture, so it can't get in the way of
-        // the user's Stache running next to it (decision 047).
+        // The review copy has no menu bar icon, no top-edge gesture and no global shortcut, so it
+        // can't get in the way of the user's Stache running next to it (decisions 047, 050).
         if !StacheInstance.isReview {
+            OpenShortcut.shared.start { [weak drawer] in drawer?.toggle() }
             let statusItem = StatusItemController(
                 onToggle: { drawer.toggle() },
                 onOpenSettings: {
@@ -102,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // and drive it; a menu-bar-only app isn't listed there.
         if StacheInstance.isReview {
             NSApp.setActivationPolicy(.regular)
-            let automation = ReviewAutomation(drawer: drawer)
+            let automation = ReviewAutomation(drawer: drawer, settings: settings)
             automation.start()
             reviewAutomation = automation
         }

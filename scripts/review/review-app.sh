@@ -18,6 +18,7 @@
 #   review-app.sh screen SCREEN       reopen the drawer on another screen (it takes that screen's width)
 #   review-app.sh open | close        open or close the drawer
 #   review-app.sh shot [FILE]         save a screenshot of the drawer (default: build-review/shots/…png)
+#   review-app.sh settings [TAB] [FILE]  save an image of a Settings tab (General, Clipboard, Notes)
 #   review-app.sh elements            list the drawer's controls, numbered, with their positions
 #   review-app.sh press N             press control N (a button)
 #   review-app.sh type N TEXT         type TEXT into control N (a search field, the note editor)
@@ -120,6 +121,11 @@ case "${1:-}" in
         out=${2:-$PWD/$DERIVED/shots/$(date +%H%M%S).png}
         mkdir -p "$(dirname "$out")"
         action screenshot "path=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
+        ;;
+    settings)
+        out=${3:-$PWD/$DERIVED/shots/settings-$(date +%H%M%S).png}
+        mkdir -p "$(dirname "$out")"
+        action settings "text=${2:-General}" "path=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
         ;;
     elements) action elements ;;
     press) action press "index=${2:?usage: press N}" ;;

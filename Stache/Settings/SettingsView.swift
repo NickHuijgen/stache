@@ -149,6 +149,12 @@ struct GeneralSettings: View {
                 }
             }
 
+            SettingsSection(title: "Keyboard shortcut", footer: shortcutFootnote) {
+                SettingsRow(label: "Open Stache") {
+                    ShortcutRecorder()
+                }
+            }
+
             SettingsSection(
                 title: "Top-edge swipe",
                 footer: "Higher sensitivity opens and closes the drawer with a shorter swipe."
@@ -167,6 +173,10 @@ struct GeneralSettings: View {
             }
         }
         .onAppear { launch.refresh() }
+    }
+
+    private var shortcutFootnote: String {
+        OpenShortcut.shared.problem ?? "Opens and closes the drawer from any app."
     }
 
     private var launchFootnote: String? {

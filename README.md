@@ -93,8 +93,8 @@ Without any setup, the app is signed *ad hoc*. That works, but macOS may ask you
 
 | Action | How |
 |---|---|
-| Open | Move the pointer to the very top of the screen and scroll or swipe down, or click the menu bar icon |
-| Close | Esc, click outside, swipe up inside the drawer, or click the menu bar icon again |
+| Open | Press **⌃⌥Space** from any app, move the pointer to the very top of the screen and scroll or swipe down, or click the menu bar icon |
+| Close | Esc, ⌃⌥Space again, click outside, swipe up inside the drawer, or click the menu bar icon again |
 | Settings, pause, quit | Right-click the menu bar icon |
 
 ### Clipboard
@@ -136,7 +136,7 @@ Drag notes in the sidebar to reorder them; double-click a title to rename.
 
 ### Settings
 
-Drawer height and opacity (how much of what's behind the drawer shows through its frosted background), gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
+The keyboard shortcut that opens the drawer (record another one, or turn it off), drawer height and opacity (how much of what's behind the drawer shows through its frosted background), gesture sensitivity, which screens the drawer opens on, apps to exclude from the history, clearing the history (pinned clips are kept), and the notes font size.
 
 ## The `stache` command and Claude Code
 

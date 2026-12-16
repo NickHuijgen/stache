@@ -33,6 +33,24 @@ final class SettingsWindowController {
         }
     }
 
+    /// Renders one Settings tab to an image without showing the window or activating the app, for
+    /// the review copy's `settings` command (decision 050). `tab` is the tab's label, any case.
+    func render(tab: String) async -> NSBitmapImageRep? {
+        let window = self.window ?? makeWindow()
+        self.window = window
+        guard let tabs = window.contentViewController as? NSTabViewController,
+              let index = tabs.tabViewItems.firstIndex(where: { $0.label.lowercased() == tab.lowercased() })
+        else { return nil }
+        tabs.selectedTabViewItemIndex = index
+        (tabs as? SettingsTabViewController)?.fitWindowToSelectedPane(animate: false)
+        try? await Task.sleep(for: .milliseconds(300))
+        guard let frameView = window.contentView?.superview else { return nil }
+        frameView.layoutSubtreeIfNeeded()
+        guard let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { return nil }
+        frameView.cacheDisplay(in: frameView.bounds, to: rep)
+        return rep
+    }
+
     #if DEBUG
     /// Debug aid: renders every tab (including title bar and toolbar) to PNGs in `directory`.
     /// Run with `--snapshot-settings <dir>`. Used to check the layout without Screen Recording permission.

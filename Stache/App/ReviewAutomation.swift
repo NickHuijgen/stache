@@ -32,12 +32,14 @@ final class ReviewAutomation {
     static var directory: URL { StachePaths.support.appending(path: "Automation", directoryHint: .isDirectory) }
 
     private let drawer: DrawerController
+    private let settings: SettingsWindowController
     private var watcher: FolderWatcher?
     /// From the last `elements`, so `press` and `type` can refer to them by number.
     private var elements: [NSAccessibilityElementProtocol] = []
 
-    init(drawer: DrawerController) {
+    init(drawer: DrawerController, settings: SettingsWindowController) {
         self.drawer = drawer
+        self.settings = settings
     }
 
     func start() {
@@ -97,6 +99,14 @@ final class ReviewAutomation {
             return "The drawer reopens on the chosen screen."
         case "screenshot":
             return try screenshot(to: request.path)
+        case "settings":
+            let tab = request.text ?? "General"
+            guard let path = request.path else { throw Failure(description: "no output path") }
+            guard let rep = await settings.render(tab: tab),
+                  let png = rep.representation(using: .png, properties: [:])
+            else { throw Failure(description: "no Settings tab \"\(tab)\" (General, Clipboard, Notes)") }
+            try png.write(to: URL(filePath: path))
+            return "Saved \(path) (the \(tab) tab of Settings)."
         case "elements":
             return listElements()
         case "press":
