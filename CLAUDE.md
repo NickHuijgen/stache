@@ -31,6 +31,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 ## Workflow
 - Work one feature per branch and PR. Never commit directly to `main`.
 - PR description: what was built, how to try it, anything deferred.
+- **After a branch is merged, delete it on GitHub and locally** (`git push origin --delete <branch>`, `git branch -d <branch>`) in the same session, without asking. Leave no merged branches behind: check `git ls-remote --heads origin` against `gh pr list --state merged`.
 - **Before pushing a branch or opening a PR, make sure the CI runner is running.** The user will not start it themselves. Check with `pgrep -f Runner.Listener`; if nothing is printed, start `~/actions-runner-stache/run.sh` as a background command (it keeps running until the session ends). Without it, PR checks sit in "queued" forever. Details: `docs/lessons/003-ci-self-hosted-runner.md`.
 - **Every PR is reviewed before it's ready to merge.** Run the `pr-review-loop` skill: a separate `stache-reviewer` agent reviews the change and tests it in the review copy of Stache, and you fix or answer each finding until you both agree (decision 047). Only then tell the user the PR is ready, along with anything the reviewer says they must check by hand. A commit after the approval needs a new round.
   - Test your own work in the review copy too (`scripts/review/review-app.sh`), never by clicking around in the user's Stache.
