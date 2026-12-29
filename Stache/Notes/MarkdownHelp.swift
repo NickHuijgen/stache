@@ -102,7 +102,7 @@ struct MarkdownHelp: View {
                 Text("quote").italic().foregroundStyle(.secondary)
             }
         },
-        Hint("[text](https://…)", .link(url: "https://…")) { Text("text").foregroundStyle(.link).underline() },
+        Hint("[link](https://…)", .link(url: "https://…")) { Text("link").foregroundStyle(.link).underline() },
         Hint("\\*not italic\\*", nil) { Text(verbatim: "*not italic*") },
     ]
 
