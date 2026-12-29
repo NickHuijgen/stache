@@ -11,4 +11,5 @@
   claude -p "Run exactly: …" --model sonnet --setting-sources project --allowedTools Bash < /dev/null
   ```
   From a sandboxed session, `claude` itself needs to leave the sandbox (it talks to Anthropic's API).
+- **Git and Claude's own files.** The sandbox protects `.claude/settings.json`, `.claude/agents/`, `.claude/skills/` and `.git/config` from Bash. Merging the sandbox branch, `git checkout main` ran sandboxed: it switched branches but couldn't remove `.claude/settings.json` or restore the reviewer agent file ("unable to unlink … Operation not permitted"), and the merge then refused to overwrite them. `git branch -d` also warned it couldn't update `.git/config`. Fix: check that the leftover files match the target (`git diff --quiet <target> -- <file>`), then run the checkout/merge outside the sandbox. Next time, check `git diff --stat <target> -- .claude` first and run the git command outside the sandbox from the start.
 - Xcode prints CoreSimulator/DVTPlugIn errors on every run on this Mac; they're a local Xcode/macOS mismatch, not the sandbox.

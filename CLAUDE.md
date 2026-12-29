@@ -26,6 +26,7 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 - Bash commands run in Claude Code's sandbox (`.claude/settings.json`, decision 052): writes only inside the repo (plus Stache's `Inbox/` folders), network only to GitHub.
 - The build tools can't run sandboxed (the Swift compiler's own macro sandbox can't nest), so `xcodebuild`, `xcodegen`, `make`, `scripts/review/review-app.sh`, `gh` and the CI runner are excluded. **An exclusion only applies to the command on its own:** with a pipe, redirect, `;` or `&&` it runs sandboxed and fails with "Operation not permitted". Run it plain instead of asking to leave the sandbox.
 - Leaving the sandbox for anything else needs the user's yes.
+- **The sandbox can't write `.claude/settings.json`, `.claude/agents/`, `.claude/skills/` or `.git/config`.** A git command that changes those files (switching branches, merging, pulling, `git branch -d`) fails halfway inside it and leaves the working tree mixed. Before such a command, check with `git diff --stat <target> -- .claude` whether `.claude/` differs; if it does, run the git command outside the sandbox (the user is asked) instead of retrying it sandboxed. Edit those files with the Edit tool, not from a script.
 
 ## Workflow
 - Work one feature per branch and PR. Never commit directly to `main`.
