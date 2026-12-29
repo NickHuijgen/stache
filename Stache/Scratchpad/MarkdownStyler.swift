@@ -293,10 +293,9 @@ enum MarkdownStyler {
         isListItem(line) ? "\t" + line : nil
     }
 
-    /// List item outdented one level (one leading tab, or up to four spaces), or nil if
-    /// the line is not a list item or has no indentation.
+    /// Any line outdented one level (one leading tab, or up to four spaces), or nil if it has
+    /// no indentation. Unlike `indented`, not only list items: Shift-Tab undoes any Tab (decision 051).
     static func outdented(_ line: String) -> String? {
-        guard isListItem(line) else { return nil }
         if line.hasPrefix("\t") { return String(line.dropFirst()) }
         let spaces = line.prefix(while: { $0 == " " }).count
         guard spaces > 0 else { return nil }

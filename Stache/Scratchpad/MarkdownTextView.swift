@@ -203,7 +203,8 @@ struct MarkdownTextView: NSViewRepresentable {
             }
         }
 
-        /// Tab / Shift-Tab on list lines indents or outdents every list line in the selection.
+        /// Tab indents every list line in the selection; Shift-Tab outdents every line in it,
+        /// list or not (decision 051).
         private func indentListItems(in textView: NSTextView, outdent: Bool) -> Bool {
             let selection = textView.selectedRange()
             let text = textView.string as NSString
@@ -230,9 +231,9 @@ struct MarkdownTextView: NSViewRepresentable {
                 guard NSMaxRange(paragraph) > location else { break }
                 location = NSMaxRange(paragraph)
             }
-            // No list lines: let Tab/Shift-Tab do their default. List lines that can't be
-            // outdented further: swallow Shift-Tab so focus doesn't jump away.
-            guard changed else { return outdent && lines.contains(where: { MarkdownStyler.isListItem($0) }) }
+            // Nothing to change: Tab off a list inserts a tab as usual. Shift-Tab is always ours:
+            // its default would move focus or type a tab.
+            guard changed else { return outdent }
 
             let replacement = lines.joined()
             guard textView.shouldChangeText(in: block, replacementString: replacement) else { return true }
@@ -251,6 +252,8 @@ struct MarkdownTextView: NSViewRepresentable {
 /// agent app, so the main menu's key equivalents can't be relied on).
 final class StacheTextView: NSTextView {
     private var keyObserver: NSObjectProtocol?
+    /// Draws list bullets and checkboxes (the layout manager holds its delegate weakly).
+    private let markerLayout = MarkerLayout()
 
     func configureForMarkdown() {
         isRichText = false                 // copy/paste plain markdown only
@@ -261,6 +264,7 @@ final class StacheTextView: NSTextView {
         drawsBackground = false
         textContainerInset = NSSize(width: 14, height: 12)
         typingAttributes = MarkdownTheme.baseAttributes
+        textLayoutManager?.delegate = markerLayout
 
         // Spelling follows the system settings; substitutions that would corrupt markdown are off.
         isContinuousSpellCheckingEnabled = true
@@ -319,14 +323,16 @@ final class StacheTextView: NSTextView {
         return nil
     }
 
+    /// The `[ ]` / `[x]` under a click anywhere on a drawn checkbox (decision 051).
     private func checkboxRange(near index: Int) -> NSRange? {
         guard let storage = textStorage else { return nil }
         for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
-            var range = NSRange()
-            if storage.attribute(.stacheCheckbox, at: candidate, longestEffectiveRange: &range,
-                                 in: NSRange(location: 0, length: storage.length)) != nil, range.length == 3 {
-                return range
-            }
+            guard let offset = storage.attribute(.stacheCheckbox, at: candidate, effectiveRange: nil) as? Int
+            else { continue }
+            let box = NSRange(location: candidate + offset, length: 3)
+            guard box.location >= 0, NSMaxRange(box) <= storage.length else { continue }
+            let mark = (storage.string as NSString).substring(with: box)
+            if ["[ ]", "[x]", "[X]"].contains(mark) { return box }
         }
         return nil
     }

@@ -109,7 +109,7 @@ struct MarkdownHelp: View {
     static let tips = [
         "__bold__, _italic_ and * or + list markers work too.",
         "Return continues a list; Return on an empty item ends it.",
-        "Tab and ⇧Tab indent and outdent a list item.",
+        "Tab indents a list item. ⇧Tab outdents any line.",
         "Click a checkbox to tick it. ⌘-click a link to open it.",
     ]
 }

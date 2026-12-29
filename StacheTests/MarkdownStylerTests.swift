@@ -378,10 +378,16 @@ struct MarkdownListEditingTests {
         let outTab = S.outdented("\t- a")
         let outSpaces = S.outdented("      - a")
         let atRoot = S.outdented("- a")
+        let plainTab = S.outdented("\ttext")
+        let plainSpaces = S.outdented("  text")
+        let plainRoot = S.outdented("text")
         #expect(indented == "\t- a")
         #expect(notList == nil)
         #expect(outTab == "- a")
         #expect(outSpaces == "  - a")
         #expect(atRoot == nil)
+        #expect(plainTab == "text")
+        #expect(plainSpaces == "text")
+        #expect(plainRoot == nil)
     }
 }

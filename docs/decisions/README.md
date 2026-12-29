@@ -55,3 +55,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 048 | [Scrolling in the clip editor stays in the editor](048-clip-editor-keeps-its-scrolling.md) | Feature | Accepted 2026-12-15 |
 | 049 | [A markdown cheat sheet in the notes pane](049-markdown-help.md) | Feature | Accepted 2026-12-15 |
 | 050 | [A global keyboard shortcut opens the drawer (⌃⌥Space by default)](050-open-shortcut.md) | Feature | Accepted 2026-12-15 |
+| 051 | [List bullets and checkboxes are drawn as on the help card; Shift-Tab outdents any line](051-drawn-list-markers-and-outdent.md) | Feature | Accepted 2026-12-29 |

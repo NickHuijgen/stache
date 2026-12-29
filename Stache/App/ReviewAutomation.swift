@@ -355,11 +355,13 @@ final class ReviewAutomation {
             }
         }
         let characters = Self.keyCharacters[name] ?? name
+        // A real Shift-Tab types the backtab character (U+0019), not a tab: text views map it to insertBacktab:.
+        let typed = flags.contains(.shift) ? (name == "tab" ? "\u{19}" : characters.uppercased()) : characters
         guard let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: panel.windowNumber, context: nil,
-            characters: flags.contains(.shift) ? characters.uppercased() : characters,
-            charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
+            characters: typed,
+            charactersIgnoringModifiers: name == "tab" && flags.contains(.shift) ? typed : characters, isARepeat: false, keyCode: code)
         else { throw Failure(description: "couldn't make a key press") }
         // Copy, cut and paste use the review copy's private clipboard, never the user's.
         if flags == [.command], ["c", "x", "v"].contains(name) {
