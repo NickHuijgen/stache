@@ -185,6 +185,8 @@ make screenshot  # retake docs/images/drawer.png with demo data
 make review-app  # build the review copy that reviewer agents test
 ```
 
+`make build` and `make test` print only errors, warnings and the result; the full Xcode log is in `build/xcodebuild.log`.
+
 - **Don't edit the `.xcodeproj` by hand.** It's generated from [`project.yml`](project.yml) by `xcodegen generate`, which the `make` targets run for you.
 - **Layout:**
   - `Stache/`: the app (`App`, `Drawer`, `Clipboard`, `Scratchpad`, `Notes`, `Settings`).

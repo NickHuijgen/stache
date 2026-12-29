@@ -14,12 +14,18 @@ Stache is a lightweight native macOS menu-bar app: a drawer that slides down fro
 
 ## Commands
 - Generate project: `xcodegen generate`
-- Build: `xcodebuild -scheme Stache -configuration Debug build`
-- Test: `xcodebuild -scheme Stache test`
+- Build: `make build`
+- Test: `make test`
+- Both print only errors, warnings and the result (full log: `build/xcodebuild.log`). Run them, and every other build tool, **plain: no pipes, redirects, `;` or `&&`** (see the sandbox rule below).
 - Retake the README screenshot: `make screenshot` (see the workflow rule below)
 - Review copy for testing (own data, clipboard and settings): `scripts/review/review-app.sh` (run it without arguments for its commands)
 - Install locally: `make install` (copies the Release build to /Applications, links the `stache` command into `~/.local/bin`, and copies the Claude Code skill from `Integrations/claude-code/`)
 - CI runner (self-hosted on this Mac): `~/actions-runner-stache/run.sh`. See the workflow rule below.
+
+## Sandbox
+- Bash commands run in Claude Code's sandbox (`.claude/settings.json`, decision 052): writes only inside the repo (plus Stache's `Inbox/` folders), network only to GitHub.
+- The build tools can't run sandboxed (the Swift compiler's own macro sandbox can't nest), so `xcodebuild`, `xcodegen`, `make`, `scripts/review/review-app.sh`, `gh` and the CI runner are excluded. **An exclusion only applies to the command on its own:** with a pipe, redirect, `;` or `&&` it runs sandboxed and fails with "Operation not permitted". Run it plain instead of asking to leave the sandbox.
+- Leaving the sandbox for anything else needs the user's yes.
 
 ## Workflow
 - Work one feature per branch and PR. Never commit directly to `main`.

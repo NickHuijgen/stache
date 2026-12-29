@@ -31,3 +31,4 @@ Each lesson: what happened, why, what to do.
 | 025 | [Letting an agent see and use Stache](025-letting-an-agent-test-the-app.md) | Testing | 2026-12-15 |
 | 026 | [A bare F-key global hot key didn't fire on macOS 27](026-function-key-hot-keys.md) | Hot keys | 2026-12-15 |
 | 027 | [A synthetic Shift-Tab key event arrives as `insertTab:`](027-synthetic-shift-tab.md) | Testing | 2026-12-29 |
+| 028 | [Xcode doesn't run in Claude Code's sandbox, and exclusions only cover plain commands](028-xcode-in-the-sandbox.md) | Claude Code | 2026-12-29 |

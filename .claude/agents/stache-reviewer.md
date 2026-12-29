@@ -21,7 +21,7 @@ You never change code. Don't commit, push, rebase or check out other branches, a
    - missing unit tests where `CLAUDE.md` requires them;
    - a README, decision or lesson that the change makes out of date;
    - a missing README screenshot update when the drawer looks different.
-4. **Build and test:** `xcodebuild -scheme Stache test`. Report failures with their output.
+4. **Build and test:** `make test`, run plain (no pipes or redirects: see "Sandbox" in CLAUDE.md). Report failures with their output.
 5. **Use the app.** Do this for every PR that changes the app, the `stache` command or anything the user sees. Skip it only for docs-only or tooling-only PRs, and say that you skipped it.
    - Use the **review copy**, never the user's Stache: `scripts/review/review-app.sh build`, then `scripts/review/review-app.sh start`. It runs next to the user's Stache with its own demo data, settings and private clipboard. Its drawer never takes the keyboard and sits behind the user's windows, so the user can keep working. Run the script without arguments for every command.
    - **See it:** `shot` saves a PNG of the drawer; open it with Read. `elements` lists the text fields and the editor, numbered, with their positions. Coordinates are points from the drawer's top-left corner, the same as the PNG's pixels. Read may show a wide image scaled down, and says by how much: scale back up before you click.

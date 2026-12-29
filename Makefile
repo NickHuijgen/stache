@@ -9,11 +9,22 @@ SIGNING := $(if $(wildcard Configs/Local.xcconfig),,DEVELOPMENT_TEAM= CODE_SIGN_
 generate:
 	xcodegen generate
 
+# Build and test print only errors, warnings and the result; the full log is in build/xcodebuild.log.
+# Agents run them plain: a pipe after an excluded command puts it back in the sandbox (decision 052).
+SHELL := /bin/bash
+XCODE_LOG := $(DERIVED)/xcodebuild.log
+# Skips Xcode's own CoreSimulator/plug-in complaints, which say nothing about Stache.
+XCODE_SUMMARY := awk '!/CoreSimulator|DVTPlugIn/ && /error:|warning:|✘|Test run with|\*\* (BUILD|TEST) /'
+
 build: generate
-	xcodebuild -scheme Stache -configuration Debug -derivedDataPath $(DERIVED) $(SIGNING) build
+	@mkdir -p $(DERIVED)
+	set -o pipefail; xcodebuild -scheme Stache -configuration Debug -derivedDataPath $(DERIVED) $(SIGNING) build 2>&1 \
+		| tee $(XCODE_LOG) | $(XCODE_SUMMARY)
 
 test: generate
-	xcodebuild -scheme Stache -derivedDataPath $(DERIVED) $(SIGNING) test
+	@mkdir -p $(DERIVED)
+	set -o pipefail; xcodebuild -scheme Stache -derivedDataPath $(DERIVED) $(SIGNING) test 2>&1 \
+		| tee $(XCODE_LOG) | $(XCODE_SUMMARY)
 
 install: generate
 	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) $(SIGNING) build
