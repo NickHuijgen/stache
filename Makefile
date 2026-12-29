@@ -1,4 +1,4 @@
-.PHONY: generate build test install install-cli install-claude screenshot review-app clean
+.PHONY: generate build test icon install install-cli install-claude screenshot review-app clean
 
 DERIVED := build
 
@@ -25,6 +25,13 @@ test: generate
 	@mkdir -p $(DERIVED)
 	set -o pipefail; xcodebuild -scheme Stache -derivedDataPath $(DERIVED) $(SIGNING) test 2>&1 \
 		| tee $(XCODE_LOG) | $(XCODE_SUMMARY)
+
+# Redraws the app icon from Stache/App/MustacheShape.swift (decision 053). Commit the result.
+ICONSET := Stache/Resources/Assets.xcassets/AppIcon.appiconset
+icon:
+	@mkdir -p $(DERIVED) $(ICONSET)
+	swiftc -O -module-cache-path $(DERIVED)/ModuleCache -o $(DERIVED)/make-icon scripts/icon/main.swift Stache/App/MustacheShape.swift
+	$(DERIVED)/make-icon $(ICONSET) docs/images/icon.png
 
 install: generate
 	xcodebuild -scheme Stache -configuration Release -derivedDataPath $(DERIVED) $(SIGNING) build

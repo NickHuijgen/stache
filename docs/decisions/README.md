@@ -57,3 +57,4 @@ To change a decision, don't edit history: add a new file and mark the old one **
 | 050 | [A global keyboard shortcut opens the drawer (⌃⌥Space by default)](050-open-shortcut.md) | Feature | Accepted 2026-12-15 |
 | 051 | [List bullets and checkboxes are drawn as on the help card; Shift-Tab outdents any line](051-drawn-list-markers-and-outdent.md) | Feature | Accepted 2026-12-29 |
 | 052 | [Claude agents work in a project-level sandbox](052-project-sandbox.md) | Process / Tooling | Accepted 2026-12-29 |
+| 053 | [A mustache is Stache's mark](053-mustache-branding.md) | Feature / Design | Accepted 2026-12-29 |

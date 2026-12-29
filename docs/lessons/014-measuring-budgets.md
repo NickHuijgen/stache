@@ -15,3 +15,5 @@ How each budget was measured in M4 (2026-12-10), so it can be repeated after cha
 **Watch out.** Debug-level logs aren't saved, so `log show` after the fact finds nothing. Stream them live while reproducing. The latency measured is from `show()` to the first display of the panel. It doesn't include the gesture detection window itself (up to 150 ms of the user scrolling).
 
 **zsh gotcha.** In zsh, `log` is a shell builtin, so `log stream …` fails with "too many arguments". Use `/usr/bin/log`.
+
+**Re-measured 2026-12-29** (after the mustache app icon, decision 053): bundle 3.0 MB (the icon is about 0.3 MB of it). Memory and CPU not re-measured: the icon is one static image, drawn once.

@@ -1,10 +1,12 @@
+<img src="docs/images/icon.png" alt="" width="96">
+
 # Stache
 
 A small, native macOS menu-bar app: a drawer that slides down from the top of the screen, with your **clipboard history** on the left and **markdown notes** on the right.
 
 ![The Stache drawer: clipboard history on the left, the notes list and a markdown note on the right](docs/images/drawer.png)
 
-Swipe down at the top edge of the screen (or click the menu bar icon) to open it. Copy something back with a click, jot something down, swipe up, and it's gone.
+Swipe down at the top edge of the screen (or click the mustache in the menu bar) to open it. Copy something back with a click, jot something down, swipe up, and it's gone.
 
 - **Native and light.** Swift, SwiftUI and AppKit, no third-party dependencies, no network access. Everything stays on your Mac.
 - **Clipboard history.**
@@ -34,7 +36,7 @@ Swipe down at the top edge of the screen (or click the menu bar icon) to open it
 
 **It stays out of the way.** Measured on an Apple Silicon MacBook Pro:
 
-- **App size:** about 2 MB
+- **App size:** about 3 MB
 - **Memory while idle:** about 30 MB
 - **CPU while idle:** about 0.1 s per minute (the clipboard check)
 
@@ -183,6 +185,7 @@ make test      # unit tests (Swift Testing)
 make install   # Release build to /Applications
 make screenshot  # retake docs/images/drawer.png with demo data
 make review-app  # build the review copy that reviewer agents test
+make icon      # redraw the app icon from Stache/App/MustacheShape.swift
 ```
 
 `make build` and `make test` print only errors, warnings and the result; the full Xcode log is in `build/xcodebuild.log`.

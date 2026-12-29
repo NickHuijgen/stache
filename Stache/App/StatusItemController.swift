@@ -4,7 +4,7 @@ import AppKit
 /// with Settings…, Launch at Login, Pause Capturing and Quit.
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate {
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let onToggle: @MainActor () -> Void
     private let onOpenSettings: @MainActor () -> Void
 
@@ -39,13 +39,25 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         updateIcon()
     }
 
-    /// Shows a slashed icon while capturing is paused.
+    /// The mustache (decision 053), drawn as a template so it follows the menu bar's appearance.
+    /// Wide and flat, so the item is wider than a square one. Dimmed while capturing is paused.
+    private static let icon: NSImage = {
+        let image = NSImage(size: NSSize(width: 26, height: 16), flipped: false) { rect in
+            NSColor.black.setFill()
+            let path = MustacheShape.path(in: rect.insetBy(dx: 1, dy: 0))
+            let context = NSGraphicsContext.current?.cgContext
+            context?.addPath(path)
+            context?.fillPath()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
     func updateIcon() {
         let paused = AppSettings.capturePaused()
-        let name = paused ? "tray.and.arrow.down.fill" : "tray.and.arrow.down"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: paused ? "Stache (paused)" : "Stache")
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        Self.icon.accessibilityDescription = paused ? "Stache (paused)" : "Stache"
+        statusItem.button?.image = Self.icon
         statusItem.button?.appearsDisabled = paused
     }
 
